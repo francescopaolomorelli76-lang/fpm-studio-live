@@ -25,21 +25,92 @@ enum LinkDownloader {
         return u
     }
 
-    /// yt-dlp installato dall'app o con Homebrew.
+    /// Versione "a cartella" di yt-dlp: parte all'istante (quella a file unico si scompatta a ogni avvio).
+    static var fastFolder: URL { toolsFolder.appendingPathComponent("yt-dlp-veloce", isDirectory: true) }
+
+    static var fastExecutable: URL? {
+        let e = FileManager.default.enumerator(at: fastFolder, includingPropertiesForKeys: nil)
+        while let u = e?.nextObject() as? URL {
+            if u.lastPathComponent == "yt-dlp_macos", FileManager.default.isExecutableFile(atPath: u.path) { return u }
+        }
+        return nil
+    }
+
+    /// yt-dlp installato dall'app (prima la versione veloce) o con Homebrew.
     static var executable: URL? {
+        if let f = fastExecutable { return f }
         let candidates = [toolsFolder.appendingPathComponent("yt-dlp").path, "/opt/homebrew/bin/yt-dlp", "/usr/local/bin/yt-dlp"]
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }.map { URL(fileURLWithPath: $0) }
     }
 
-    /// Scarica la versione ufficiale per Mac (Intel e Apple Silicon) dal progetto yt-dlp su GitHub.
+    /// deno: serve a yt-dlp per decifrare i link di YouTube (senza, i download possono essere lenti o fallire).
+    static var deno: URL? {
+        let candidates = [toolsFolder.appendingPathComponent("deno").path, "/opt/homebrew/bin/deno", "/usr/local/bin/deno"]
+        return candidates.first { FileManager.default.isExecutableFile(atPath: $0) }.map { URL(fileURLWithPath: $0) }
+    }
+
+    /// Scarica dal sito ufficiale (GitHub) la versione veloce di yt-dlp per Mac e deno.
     static func install() async throws {
-        let src = URL(string: "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos")!
-        let (tmp, resp) = try await URLSession.shared.download(from: src)
+        try await installFastYtdlp()
+        try? await installDeno()
+    }
+
+    private static func downloadZip(_ link: String, into folder: URL) async throws {
+        let (tmp, resp) = try await URLSession.shared.download(from: URL(string: link)!)
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.failed("Download non riuscito: \(link)") }
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        p.arguments = ["-x", "-k", tmp.path, folder.path]
+        try p.run()
+        p.waitUntilExit()
+        try? FileManager.default.removeItem(at: tmp)
+        guard p.terminationStatus == 0 else { throw Failure.failed("Archivio non valido: \(link)") }
+        // Niente blocco "scaricato da internet" sui programmi estratti.
+        let x = Process()
+        x.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+        x.arguments = ["-dr", "com.apple.quarantine", folder.path]
+        try? x.run(); x.waitUntilExit()
+    }
+
+    static func installFastYtdlp() async throws {
+        do {
+            try await downloadZip("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos.zip", into: fastFolder)
+            if let f = fastExecutable {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: f.path)
+                return
+            }
+        } catch {}
+        // Ripiego: versione a file unico.
+        let (tmp, resp) = try await URLSession.shared.download(from: URL(string: "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos")!)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.failed("Download di yt-dlp non riuscito") }
         let dest = toolsFolder.appendingPathComponent("yt-dlp")
         try? FileManager.default.removeItem(at: dest)
         try FileManager.default.moveItem(at: tmp, to: dest)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dest.path)
+    }
+
+    static func installDeno() async throws {
+        #if arch(arm64)
+        let file = "deno-aarch64-apple-darwin.zip"
+        #else
+        let file = "deno-x86_64-apple-darwin.zip"
+        #endif
+        let folder = toolsFolder.appendingPathComponent("deno-tmp", isDirectory: true)
+        try await downloadZip("https://github.com/denoland/deno/releases/latest/download/\(file)", into: folder)
+        let src = folder.appendingPathComponent("deno"), dest = toolsFolder.appendingPathComponent("deno")
+        try? FileManager.default.removeItem(at: dest)
+        try FileManager.default.moveItem(at: src, to: dest)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dest.path)
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Alla prima occasione passa da solo alla versione veloce e aggiunge deno (una volta sola, poi niente attese).
+    static func ensureFast() async {
+        let viaBrew = executable?.path.hasPrefix("/opt/homebrew") == true || executable?.path.hasPrefix("/usr/local") == true
+        if fastExecutable == nil && !viaBrew { try? await installFastYtdlp() }
+        if deno == nil { try? await installDeno() }
     }
 
     /// Aggiorna yt-dlp (i siti cambiano spesso: se uno smette di funzionare, di solito basta aggiornare).
@@ -48,16 +119,28 @@ enum LinkDownloader {
         if exe.path.hasPrefix("/opt/homebrew") || exe.path.hasPrefix("/usr/local") {
             return "yt-dlp è installato con Homebrew: aggiornalo dal Terminale con  brew upgrade yt-dlp"
         }
+        if fastExecutable != nil || deno == nil {
+            try await installFastYtdlp()
+            if deno == nil { try? await installDeno() }
+            return "yt-dlp aggiornato all'ultima versione"
+        }
         let (out, code) = try await run(exe, ["-U"]) { _ in }
         return code == 0 ? "yt-dlp aggiornato" : "Aggiornamento non riuscito: " + out.suffix(300)
     }
 
     /// Scarica la sola traccia audio (M4A/AAC, che il Mac legge senza programmi aggiuntivi).
     static func download(_ link: String, progress: @escaping (Double, String) -> Void) async throws -> URL {
+        guard executable != nil else { throw Failure.notInstalled }
+        progress(0, "Preparo lo scaricamento veloce…")
+        await ensureFast()
         guard let exe = executable else { throw Failure.notInstalled }
         let dir = downloadsFolder
+        // Velocità: 8 connessioni in parallelo e blocchi da 10 MB (YouTube non rallenta i blocchi),
+        // nessun controllo superfluo, audio M4A originale senza ricodifica.
         let args = ["-f", "bestaudio[ext=m4a]/bestaudio[ext=mp4]/best[ext=mp4]/bestaudio",
-                    "--no-playlist", "--newline", "--no-part", "--no-mtime",
+                    "-N", "8", "--http-chunk-size", "10M",
+                    "--no-playlist", "--newline", "--no-part", "--no-mtime", "--no-warnings",
+                    "--no-write-info-json", "--no-write-thumbnail", "--no-embed-metadata",
                     "-o", dir.path + "/%(title).90B [%(id)s].%(ext)s",
                     "--print", "after_move:filepath",
                     link]
@@ -65,7 +148,11 @@ enum LinkDownloader {
         let (out, code) = try await run(exe, args) { line in
             if line.hasPrefix("[download]"), let r = line.range(of: #"(\d+(\.\d+)?)%"#, options: .regularExpression),
                let v = Double(line[r].dropLast()) {
-                progress(v / 100, "Scarico… \(Int(v))%")
+                var msg = "Scarico… \(Int(v))%"
+                if let sp = line.range(of: #"at\s+([0-9.]+\s*[KMG]i?B/s)"#, options: .regularExpression) {
+                    msg += " · " + line[sp].replacingOccurrences(of: "at", with: "").trimmingCharacters(in: .whitespaces)
+                }
+                progress(v / 100, msg)
             } else if line.hasPrefix("/"), FileManager.default.fileExists(atPath: line) {
                 path = line
             }
@@ -94,7 +181,7 @@ enum LinkDownloader {
             p.executableURL = exe
             p.arguments = args
             var env = ProcessInfo.processInfo.environment
-            env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + (env["PATH"] ?? "")
+            env["PATH"] = toolsFolder.path + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:" + (env["PATH"] ?? "")
             env["PYTHONIOENCODING"] = "utf-8"
             p.environment = env
             let pipe = Pipe()

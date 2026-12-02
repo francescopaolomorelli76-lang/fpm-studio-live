@@ -55,7 +55,11 @@ final class AudioLabModel: ObservableObject {
     @Published var part: Part = .full { didSet { changed() } }
     @Published var semitones = 0 { didSet { changed() } }
     @Published var tempo = 1.0 { didSet { changed() } }
-    @Published var master: MasterMode = .natural { didSet { changed() } }
+    @Published var master: MasterMode = .off { didSet { changed() } }
+    /// Appena scaricato, il brano viene salvato subito nei formati scelti (senza modifiche, tutti insieme).
+    @Published var saveRightAway = UserDefaults.standard.object(forKey: "lab.saveRightAway") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(saveRightAway, forKey: "lab.saveRightAway") }
+    }
     @Published var eq = false { didSet { changed() } }
     @Published var fadeOut = true { didSet { changed() } }
 
@@ -96,10 +100,16 @@ final class AudioLabModel: ObservableObject {
         let l = link.trimmingCharacters(in: .whitespacesAndNewlines)
         guard l.hasPrefix("http") else { error = "Incolla un link completo (https://…)"; return }
         run("Scarico l'audio dal link…") {
+            let t0 = Date()
             let url = try await LinkDownloader.download(l) { p, msg in
                 DispatchQueue.main.async { self.progress = p * 0.8; self.status = msg }
             }
             try await self.loadAsync(url)
+            if await MainActor.run(body: { self.saveRightAway }) {
+                try await self.quickSave(url)
+                let secs = Int(Date().timeIntervalSince(t0).rounded())
+                await MainActor.run { self.status += " · pronto in \(secs) s" }
+            }
         }
     }
 
@@ -219,8 +229,21 @@ final class AudioLabModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7, execute: w)
     }
 
+    /// Nessuna modifica: si ascolta direttamente il file, senza elaborazioni.
+    private var untouched: Bool {
+        part == .full && trimStart < 0.05 && (trimEnd <= 0 || trimEnd >= duration - 0.05)
+            && semitones == 0 && abs(tempo - 1) < 0.001 && master == .off
+    }
+
     func makePreview(autoplay: Bool = true) {
         guard original != nil else { return }
+        if untouched, let u = sourceURL {
+            previewGeneration += 1
+            listeningOriginal = false
+            preview.load(u, title: title, autoplay: autoplay)
+            previewReady = true
+            return
+        }
         previewGeneration += 1
         let gen = previewGeneration
         let wasPos = preview.position
@@ -283,15 +306,18 @@ final class AudioLabModel: ObservableObject {
                     if !stemName.isEmpty { name += " - " + stemName }
                     if parts > 1 { name += String(format: " - parte %02d", i + 1) }
                     if self.semitones != 0 { name += self.semitones > 0 ? " (+\(self.semitones))" : " (\(self.semitones))" }
-                    for f in fmts {
-                        let url = folder.appendingPathComponent(name + f.suffix)
-                        await MainActor.run { self.status = "Scrivo \(url.lastPathComponent)…" }
-                        do { try AudioLabDSP.write(x, to: url, format: f); written.append(url) }
-                        catch { failures.append(error.localizedDescription) }
-                        done += 1
-                        let p = Double(done) / Double(max(1, jobs))
-                        await MainActor.run { self.progress = p }
+                    await MainActor.run { self.status = "Scrivo \(name) in \(fmts.count) formati insieme…" }
+                    let urls = fmts.map { folder.appendingPathComponent(name + $0.suffix) }
+                    var res = [String?](repeating: nil, count: fmts.count)
+                    let lock = NSLock()
+                    DispatchQueue.concurrentPerform(iterations: fmts.count) { k in
+                        do { try AudioLabDSP.write(x, to: urls[k], format: fmts[k]) }
+                        catch { lock.lock(); res[k] = error.localizedDescription; lock.unlock() }
                     }
+                    for k in fmts.indices { if let er = res[k] { failures.append(er) } else { written.append(urls[k]) } }
+                    done += fmts.count
+                    let p = Double(done) / Double(max(1, jobs))
+                    await MainActor.run { self.progress = p }
                 }
             }
             await MainActor.run {
@@ -299,6 +325,40 @@ final class AudioLabModel: ObservableObject {
                 self.status = "Esportati \(written.count) file in \(folder.lastPathComponent)"
                 if !failures.isEmpty { self.error = "Alcuni formati non sono riusciti: " + Set(failures).joined(separator: "; ") }
             }
+        }
+    }
+
+    /// Salvataggio immediato dopo lo scaricamento: M4A copiato così com'è (istantaneo),
+    /// gli altri formati scritti tutti insieme, uno per processore.
+    private func quickSave(_ src: URL) async throws {
+        let (fmts, folder, base, audio) = await MainActor.run {
+            (AudioLabFormat.allCases.filter { self.formats.contains($0) }, self.outputFolder, self.safeTitle, self.original)
+        }
+        guard let a = audio, !fmts.isEmpty else { return }
+        await MainActor.run { self.status = "Salvo \(fmts.map { $0.label }.joined(separator: ", "))…" }
+        let urls = fmts.map { folder.appendingPathComponent(base + $0.suffix) }
+        var ok = [Bool](repeating: false, count: fmts.count)
+        var errs = [String](repeating: "", count: fmts.count)
+        let lock = NSLock()
+        let srcIsAAC = ["m4a", "mp4", "aac"].contains(src.pathExtension.lowercased())
+        DispatchQueue.concurrentPerform(iterations: fmts.count) { i in
+            do {
+                if fmts[i] == .m4a && srcIsAAC {
+                    try? FileManager.default.removeItem(at: urls[i])
+                    try FileManager.default.copyItem(at: src, to: urls[i])
+                } else {
+                    try AudioLabDSP.write(a, to: urls[i], format: fmts[i])
+                }
+                lock.lock(); ok[i] = true; lock.unlock()
+            } catch { lock.lock(); errs[i] = error.localizedDescription; lock.unlock() }
+        }
+        let written = zip(urls, ok).filter { $0.1 }.map { $0.0 }
+        await MainActor.run {
+            self.exported = written
+            self.progress = 1
+            self.status = "Salvati \(written.count) file in \(folder.lastPathComponent)"
+            let e = errs.filter { !$0.isEmpty }
+            if !e.isEmpty { self.error = "Alcuni formati non sono riusciti: " + Set(e).joined(separator: "; ") }
         }
     }
 

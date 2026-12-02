@@ -62,6 +62,11 @@ struct AudioLabView: View {
                 Spacer()
                 Text("Oppure trascina qui un brano o un video").font(.system(size: 11)).foregroundColor(Theme.soft)
             }
+            Toggle(isOn: $model.saveRightAway) {
+                Text("Salva subito dopo lo scaricamento in: " + (model.formats.isEmpty ? "nessun formato (scegli in Esporta)" :
+                     AudioLabFormat.allCases.filter { model.formats.contains($0) }.map { $0.label }.joined(separator: ", ")))
+                    .font(.system(size: 11))
+            }
             if model.busy || !model.status.isEmpty {
                 HStack(spacing: 8) {
                     if model.busy { ProgressView(value: model.progress).frame(maxWidth: 220) }
