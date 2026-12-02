@@ -21,6 +21,7 @@
 		AB6549643CA9631546CEE298 /* AudioAnalyzer.swift */ = {isa = PBXBuildFile; fileRef = D4C55496D3DA09C5B5DC57E8; };
 		30E1537C3BCEE0188F39D01F /* AudioFilePlayer.swift */ = {isa = PBXBuildFile; fileRef = 983EBA12780DCECBF06626E7; };
 		AEC968B1177195F5D06A5452 /* AudioHub.swift */ = {isa = PBXBuildFile; fileRef = 59145A76EEF30D6BA4EB61D0; };
+		BA6B6B060892F0E570D81EB0 /* FastMP3.swift */ = {isa = PBXBuildFile; fileRef = 706BD712E7F1B6B4AC1F3571; };
 		6C08D5C60B3F5DD3A8AD7A8E /* MIDISequencer.swift */ = {isa = PBXBuildFile; fileRef = A822F6FAB73AD1E214515891; };
 		08CA720700C8558C03A832AB /* Mastering.swift */ = {isa = PBXBuildFile; fileRef = 8F140C130442484862EF5EFC; };
 		8A941AB3D2D76464E4B8B621 /* MicEngine.swift */ = {isa = PBXBuildFile; fileRef = D0E456BA6FA68C3660ED236C; };
@@ -405,6 +406,7 @@
 		D4C55496D3DA09C5B5DC57E8 /* AudioAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioAnalyzer.swift"; sourceTree = "<group>"; };
 		983EBA12780DCECBF06626E7 /* AudioFilePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioFilePlayer.swift"; sourceTree = "<group>"; };
 		59145A76EEF30D6BA4EB61D0 /* AudioHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioHub.swift"; sourceTree = "<group>"; };
+		706BD712E7F1B6B4AC1F3571 /* FastMP3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FastMP3.swift"; sourceTree = "<group>"; };
 		A822F6FAB73AD1E214515891 /* MIDISequencer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MIDISequencer.swift"; sourceTree = "<group>"; };
 		8F140C130442484862EF5EFC /* Mastering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Mastering.swift"; sourceTree = "<group>"; };
 		D0E456BA6FA68C3660ED236C /* MicEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MicEngine.swift"; sourceTree = "<group>"; };
@@ -824,6 +826,7 @@
 				D4C55496D3DA09C5B5DC57E8,
 				983EBA12780DCECBF06626E7,
 				59145A76EEF30D6BA4EB61D0,
+				706BD712E7F1B6B4AC1F3571,
 				A822F6FAB73AD1E214515891,
 				8F140C130442484862EF5EFC,
 				D0E456BA6FA68C3660ED236C,
@@ -1584,6 +1587,7 @@
 				AB6549643CA9631546CEE298,
 				30E1537C3BCEE0188F39D01F,
 				AEC968B1177195F5D06A5452,
+				BA6B6B060892F0E570D81EB0,
 				6C08D5C60B3F5DD3A8AD7A8E,
 				08CA720700C8558C03A832AB,
 				8A941AB3D2D76464E4B8B621,

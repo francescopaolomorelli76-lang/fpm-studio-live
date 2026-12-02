@@ -166,7 +166,13 @@ enum AudioExporter {
 /// Codifica MP3 con LAME (lamejs, LGPL) eseguito da JavaScriptCore, incluso in macOS:
 /// nessuna libreria da installare, MP3 vero a 320 kbps.
 enum MP3Encoder {
+    /// MP3 veloce: LAME nativo se presente, su tutti i processori (vedi FastMP3).
     static func encode(_ audio: RenderedAudio, kbps: Int, progress: @escaping (Double) -> Void) throws -> Data {
+        try FastMP3.encode(audio, kbps: kbps, progress: progress)
+    }
+
+    /// Codifica con lamejs su un solo processore (usata a pezzi da FastMP3 se manca LAME nativo).
+    static func encodeJS(_ audio: RenderedAudio, kbps: Int, progress: @escaping (Double) -> Void) throws -> Data {
         guard let url = Bundle.main.url(forResource: "lame.min", withExtension: "js"),
               let src = try? String(contentsOf: url), let ctx = JSContext() else {
             throw RenderError.encoder("encoder MP3 mancante (lame.min.js)")
