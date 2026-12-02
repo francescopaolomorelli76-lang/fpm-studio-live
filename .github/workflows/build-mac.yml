@@ -45,7 +45,7 @@ jobs:
             rm -rf lame-src && mkdir lame-src && tar xzf lame.tar.gz -C lame-src --strip-components 1
             sed -i '' '/lame_init_old/d' lame-src/include/libmp3lame.sym
             host=$([ $a = arm64 ] && echo aarch64-apple-darwin || echo x86_64-apple-darwin)
-            (cd lame-src && ./configure --host=$host --disable-frontend --disable-static --enable-shared --disable-decoder \
+            (cd lame-src && ./configure --host=$host --disable-frontend --disable-static --enable-shared \
                CC="clang -arch $a" CFLAGS="-O3 -mmacosx-version-min=12.0" LDFLAGS="-mmacosx-version-min=12.0" > /dev/null \
                && make -j4 > /dev/null)
             cp lame-src/libmp3lame/.libs/libmp3lame.0.dylib libmp3lame-$a.dylib
