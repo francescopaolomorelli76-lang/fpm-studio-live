@@ -44,6 +44,12 @@ final class KaraokeConsole: ObservableObject {
     @Published var nextFrom: NextFrom { didSet { d.set(nextFrom.rawValue, forKey: "kc.next") } }
     /// Scelta automatica del brano successivo dai repertori (spenta: carichi tu, l'automix sfuma su quello).
     @Published var autoSelect: Bool { didSet { d.set(autoSelect, forKey: "kc.autoSelect") } }
+    /// Dissolvenze di Play (entrata) e di Stop/Pausa (uscita), in secondi.
+    @Published var fadeInSeconds: Double { didSet { d.set(fadeInSeconds, forKey: "kc.fadeIn") } }
+    @Published var fadeOutSeconds: Double { didSet { d.set(fadeOutSeconds, forKey: "kc.fadeOut") } }
+    /// Consolle che si stanno fermando con la dissolvenza (un secondo Stop le ferma subito).
+    @Published private(set) var stopping: Set<Side> = []
+    private var ramps: [Side: Timer] = [:]
     @Published private(set) var fading = false
     @Published private(set) var fadeProgress = 0.0
     /// Brani già cantati stasera (spunta nei repertori).
@@ -74,6 +80,8 @@ final class KaraokeConsole: ObservableObject {
         fadeSeconds = d.object(forKey: "kc.fade") as? Double ?? 6
         nextFrom = NextFrom(rawValue: d.string(forKey: "kc.next") ?? "") ?? .alternate
         autoSelect = d.object(forKey: "kc.autoSelect") as? Bool ?? true
+        fadeInSeconds = d.object(forKey: "kc.fadeIn") as? Double ?? 2
+        fadeOutSeconds = d.object(forKey: "kc.fadeOut") as? Double ?? 3
         deckA.onSongEnded = { [weak self] in self?.ended(.a) }
         deckB.onSongEnded = { [weak self] in self?.ended(.b) }
         deckA.onKeyChange = { [weak self] k, t in self?.rememberKey(.a, k, t) }
@@ -111,9 +119,14 @@ final class KaraokeConsole: ObservableObject {
     }
 
     /// Carica sulla consolle con la tonalità e il tempo memorizzati nel repertorio.
+    /// Se parte subito, entra con la dissolvenza (anche quando arriva da iCloud qualche secondo dopo).
     private func loadDeck(_ dk: KaraokePlayer, _ item: LibraryItem, autoplay: Bool) {
         let r = repertoireIndex(of: item.path)
-        dk.fadeGain = 1
+        let side: Side = dk === deckA ? .a : .b
+        cancelRamp(side)
+        stopping.remove(side)
+        dk.fadeGain = autoplay && fadeInSeconds > 0.05 ? 0 : 1
+        if autoplay { ramp(side, to: 1, seconds: fadeInSeconds, waitForPlay: true) }
         dk.load(item, autoplay: autoplay,
                 transpose: r.flatMap { repertoires[$0].transpose[item.path] },
                 tempo: r.flatMap { repertoires[$0].tempo[item.path] })
@@ -128,7 +141,12 @@ final class KaraokeConsole: ObservableObject {
         let otherPlaying = deck(other(side)).isPlaying
         let autoplay = wasPlaying || !otherPlaying
         if let r = repertoire { origin[item.path] = r }
-        loadDeck(dk, item, autoplay: autoplay)
+        if wasPlaying {
+            // Il brano che suonava esce sfumando (in fretta), poi entra quello nuovo.
+            fadeStop(side, pause: false, seconds: min(1.5, fadeOutSeconds)) { [weak self] in self?.loadDeck(dk, item, autoplay: true) }
+        } else {
+            loadDeck(dk, item, autoplay: autoplay)
+        }
         focus = side
         if autoplay { setLive(side); markPlayed(item) }
         if dk === deck(other(live)) { preloaded = true }
@@ -151,12 +169,74 @@ final class KaraokeConsole: ObservableObject {
 
     func play(_ side: Side) {
         let dk = deck(side)
-        if dk.isPlaying { dk.pause(); return }
-        dk.fadeGain = 1
+        if dk.isPlaying {
+            if stopping.contains(side) { cancelRamp(side); stopping.remove(side); dk.pause(); dk.fadeGain = 1 }
+            else { fadeStop(side, pause: true) }
+            return
+        }
+        cancelRamp(side)
+        stopping.remove(side)
+        dk.fadeGain = fadeInSeconds > 0.05 ? 0 : 1
         dk.play()
+        ramp(side, to: 1, seconds: fadeInSeconds)
         focus = side
         if !deck(other(side)).isPlaying || !fading { setLive(side) }
         if let it = dk.item { markPlayed(it) }
+    }
+
+    /// Stop con dissolvenza; premuto di nuovo durante la dissolvenza ferma subito.
+    func stop(_ side: Side) {
+        let dk = deck(side)
+        if stopping.contains(side) || !dk.isPlaying {
+            cancelRamp(side)
+            stopping.remove(side)
+            dk.stop()
+            dk.fadeGain = 1
+            return
+        }
+        fadeStop(side, pause: false)
+    }
+
+    private func fadeStop(_ side: Side, pause: Bool, seconds: Double? = nil, then: (() -> Void)? = nil) {
+        let dk = deck(side)
+        guard dk.isPlaying else { if !pause { dk.stop() }; dk.fadeGain = 1; then?(); return }
+        stopping.insert(side)
+        ramp(side, to: 0, seconds: seconds ?? fadeOutSeconds) { [weak self] in
+            if pause { dk.pause() } else { dk.stop() }
+            dk.fadeGain = 1
+            self?.stopping.remove(side)
+            then?()
+        }
+    }
+
+    private func cancelRamp(_ side: Side) {
+        ramps[side]?.invalidate()
+        ramps[side] = nil
+    }
+
+    /// Porta il volume della consolle a `target` con una curva morbida.
+    /// `waitForPlay`: il tempo parte solo quando la consolle suona davvero (brani in arrivo da iCloud).
+    private func ramp(_ side: Side, to target: Double, seconds: Double, waitForPlay: Bool = false, then: (() -> Void)? = nil) {
+        cancelRamp(side)
+        let dk = deck(side)
+        guard seconds > 0.05 else { dk.fadeGain = target; then?(); return }
+        var start: Date? = waitForPlay ? nil : Date()
+        var from = dk.fadeGain
+        let created = Date()
+        let t = Timer(timeInterval: 1.0 / 40, repeats: true) { [weak self] t in
+            guard let self = self else { t.invalidate(); return }
+            if start == nil {
+                if dk.isPlaying { start = Date(); from = dk.fadeGain }
+                else if Date().timeIntervalSince(created) > 300 { t.invalidate(); dk.fadeGain = target; return }
+                else { return }
+            }
+            let x = min(1, Date().timeIntervalSince(start!) / seconds)
+            let s = x * x * (3 - 2 * x)          // curva a S: niente scalini all'inizio e alla fine
+            dk.fadeGain = from + (target - from) * s
+            if x >= 1 { t.invalidate(); self.ramps[side] = nil; then?() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        ramps[side] = t
     }
 
     private func setLive(_ s: Side) {
@@ -271,6 +351,7 @@ final class KaraokeConsole: ObservableObject {
             return
         }
         guard from.isPlaying else { play(toSide); return }
+        cancelRamp(.a); cancelRamp(.b); stopping = []
         fading = true
         fadeProgress = 0
         to.fadeGain = 0

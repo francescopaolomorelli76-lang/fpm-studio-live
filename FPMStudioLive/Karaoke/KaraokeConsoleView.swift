@@ -117,7 +117,11 @@ struct DeckPanel: View {
                 Button(action: { console.play(side) }) {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").frame(width: 34)
                 }.buttonStyle(NeonButtonStyle()).disabled(player.item == nil)
-                Button(action: { player.stop() }) { Image(systemName: "stop.fill") }.buttonStyle(NeonButtonStyle(prominent: false))
+                Button(action: { console.stop(side) }) {
+                    Image(systemName: console.stopping.contains(side) ? "stop.circle.fill" : "stop.fill")
+                }
+                .buttonStyle(NeonButtonStyle(prominent: console.stopping.contains(side)))
+                .help(console.stopping.contains(side) ? "Sto sfumando: premi di nuovo per fermare subito" : "Stop con dissolvenza")
                 Button(action: { player.skip(-5) }) { Image(systemName: "gobackward.5") }.buttonStyle(NeonButtonStyle(prominent: false))
                 Button(action: { player.skip(5) }) { Image(systemName: "goforward.5") }.buttonStyle(NeonButtonStyle(prominent: false))
             }
@@ -206,6 +210,14 @@ struct AutomixBar: View {
                         Text("SFUMATA \(Int(console.fadeSeconds)) s").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.soft)
                         Slider(value: $console.fadeSeconds, in: 2...15, step: 1).frame(width: 130).controlSize(.small)
                     }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("ENTRATA " + String(format: "%.1f s", console.fadeInSeconds)).font(.system(size: 10, weight: .bold)).foregroundColor(Theme.soft)
+                        Slider(value: $console.fadeInSeconds, in: 0...8, step: 0.5).frame(width: 110).controlSize(.small)
+                    }.help("Dissolvenza in entrata quando un brano parte")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("USCITA " + String(format: "%.1f s", console.fadeOutSeconds)).font(.system(size: 10, weight: .bold)).foregroundColor(Theme.soft)
+                        Slider(value: $console.fadeOutSeconds, in: 0...8, step: 0.5).frame(width: 110).controlSize(.small)
+                    }.help("Dissolvenza in uscita con Stop e Pausa")
                     Toggle("Scelta automatica", isOn: $console.autoSelect).toggleStyle(.switch)
                         .help("Spenta: scegli tu il prossimo brano (trascinalo o doppio clic) e l'automix sfuma su quello")
                     Picker("Prossimo da", selection: $console.nextFrom) {

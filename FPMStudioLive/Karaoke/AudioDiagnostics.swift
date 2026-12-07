@@ -127,16 +127,29 @@ enum AudioDiagnostics {
             c.deckA.transpose = 3
             log("tono impostato: \(c.deckA.transpose) · memorizzato nel repertorio 2: \(c.repertoires[1].transpose[u.path].map(String.init) ?? "nessuno")")
             c.load(LibraryItem(url: FileManager.default.temporaryDirectory.appendingPathComponent("diagnosi-karaoke.mid")), into: .a)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
                 c.load(item, into: .a, from: 1)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                     log("ricaricato dal repertorio: tono = \(c.deckA.transpose) (atteso 3) · suona = \(c.deckA.isPlaying)")
                     c.remove(u.path, from: 1)
                     c.load(item, into: .a)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                         log("tolto dal repertorio e ricaricato: tono = \(c.deckA.transpose) (atteso 0)")
-                        c.deckA.stop()
-                        done()
+                        log("===== prova Stop con dissolvenza (\(c.fadeOutSeconds) s) =====")
+                        c.stop(.a)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + c.fadeOutSeconds / 2) {
+                            log("a metà: volume = \(String(format: "%.2f", c.deckA.fadeGain)) suona = \(c.deckA.isPlaying)")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + c.fadeOutSeconds / 2 + 0.5) {
+                                log("alla fine: volume = \(String(format: "%.2f", c.deckA.fadeGain)) suona = \(c.deckA.isPlaying) (atteso: fermo)")
+                                c.play(.a)
+                                DispatchQueue.main.asyncAfter(deadline: .now() + c.fadeInSeconds / 2) {
+                                    log("Play, a metà dell'entrata: volume = \(String(format: "%.2f", c.deckA.fadeGain))")
+                                    c.stop(.a); c.stop(.a)
+                                    log("doppio Stop: suona = \(c.deckA.isPlaying) (atteso: fermo subito)")
+                                    done()
+                                }
+                            }
+                        }
                     }
                 }
             }
