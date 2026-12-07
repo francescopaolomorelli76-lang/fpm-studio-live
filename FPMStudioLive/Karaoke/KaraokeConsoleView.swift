@@ -180,6 +180,7 @@ struct DeckTimeline: View {
 
 struct AutomixBar: View {
     @ObservedObject var console: KaraokeConsole
+    @State private var report: String?
 
     var body: some View {
         Panel {
@@ -205,9 +206,43 @@ struct AutomixBar: View {
                     }
                 }
             }
-            if !console.status.isEmpty {
-                Text(console.status).font(.system(size: 11)).foregroundColor(Theme.soft)
+            if let p = console.audioProblem {
+                HStack {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.white)
+                    Text(p).font(.system(size: 12, weight: .semibold)).foregroundColor(.white)
+                    Spacer()
+                    Button("Riavvia audio") { console.restartAudio() }.buttonStyle(NeonButtonStyle(prominent: false))
+                }
+                .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Color.red.opacity(0.85)))
             }
+            HStack {
+                if !console.status.isEmpty {
+                    Text(console.status).font(.system(size: 11)).foregroundColor(Theme.soft)
+                }
+                Spacer()
+                Button(action: { AudioDiagnostics.report(console) { report = $0 } }) { Label("Diagnosi audio", systemImage: "stethoscope") }
+                    .buttonStyle(.borderless).font(.system(size: 11))
+                    .help("Mentre una consolle dovrebbe suonare, premi qui e mandami il testo")
+            }
+        }
+        .sheet(isPresented: Binding(get: { report != nil }, set: { if !$0 { report = nil } })) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Diagnosi audio").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.gradient)
+                Text("Premi Copia e incolla il testo nella chat con Claude.").font(.caption).foregroundColor(Theme.soft)
+                ScrollView {
+                    Text(report ?? "").font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack {
+                    Button("Copia") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(report ?? "", forType: .string)
+                    }.buttonStyle(NeonButtonStyle())
+                    Spacer()
+                    Button("Chiudi") { report = nil }.buttonStyle(NeonButtonStyle(prominent: false))
+                }
+            }
+            .padding(18).frame(width: 720, height: 440).background(Theme.bg)
         }
     }
 }

@@ -143,6 +143,9 @@ final class AudioHub {
         }
     }
 
+    /// Riaccende il motore audio (se una consolle risulta ferma o dopo un errore).
+    func forceRestart() { restart() }
+
     private func restart() {
         engine.stop()
         start()

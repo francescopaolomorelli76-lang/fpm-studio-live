@@ -85,6 +85,36 @@ enum AudioDiagnostics {
         }
     }
 
+    /// Rapporto per l'utente (pulsante "Diagnosi audio"): stato attuale e livello dell'uscita, senza toccare i brani.
+    static func report(_ c: KaraokeConsole, completion: @escaping (String) -> Void) {
+        var lines: [String] = []
+        let h = AudioHub.shared
+        let out = h.engine.outputNode.outputFormat(forBus: 0)
+        lines.append("FPM Studio Live – diagnosi audio")
+        lines.append("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        let dev = BluetoothAudio.defaultOutput()
+        let name = BluetoothAudio.outputDevices().first { $0.id == dev }?.name ?? "?"
+        lines.append("Uscita del Mac: \(name) · uscita motore: \(Int(out.sampleRate)) Hz, \(out.channelCount) canali")
+        lines.append("Motore acceso: \(h.engine.isRunning) · errore: \(h.lastError ?? "nessuno") · formato interno: \(Int(h.engineFormat.sampleRate)) Hz")
+        lines.append("Suoni: \(AppSettings.shared.soundFontName)")
+        for d in [c.deckA, c.deckB] {
+            lines.append("Consolle \(d.deckName): \(d.item?.title ?? "vuota") [\(d.kind?.rawValue ?? "-")] suona=\(d.isPlaying) pos=\(String(format: "%.1f", d.position))/\(String(format: "%.1f", d.duration)) volume=\(String(format: "%.2f", d.ch.mixer.outputVolume)) sequencer=\(d.ch.sequencer.isPlaying) lettore=\(d.ch.filePlayer.isPlaying) synth=\(d.ch.synth.isPlugin ? "plugin" : "SoundFont")")
+            if !d.status.isEmpty { lines.append("   stato: \(d.status)") }
+        }
+        lines.append("In onda: \(c.live) · automix: \(c.automix) · sfumata in corso: \(c.fading)")
+        let mixer = h.engine.mainMixerNode
+        var peak: Float = 0
+        mixer.installTap(onBus: 0, bufferSize: 4096, format: nil) { buf, _ in
+            guard let d = buf.floatChannelData else { return }
+            for i in 0..<Int(buf.frameLength) { peak = max(peak, abs(d[0][i])) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+            mixer.removeTap(onBus: 0)
+            lines.append("Livello in uscita (1 s): \(String(format: "%.3f", peak))" + (peak < 0.0005 ? "  ← SILENZIO" : ""))
+            completion(lines.joined(separator: "\n"))
+        }
+    }
+
     static func run() {
         guard enabled else { return }
         log("avvio")

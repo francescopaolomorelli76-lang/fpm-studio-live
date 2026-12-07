@@ -147,7 +147,46 @@ final class KaraokeConsole: ObservableObject {
         return (dk.duration - dk.position) / max(0.1, dk.tempo)
     }
 
+    /// Motore audio: messaggio di errore da mostrare (nil = tutto a posto).
+    @Published private(set) var audioProblem: String?
+    private var lastPos: [Side: (Double, Date)] = [:]
+    private var lastRestart = Date.distantPast
+
+    /// Se una consolle "suona" ma il tempo non avanza, il motore audio si è fermato: lo riaccendo.
+    private func watchdog() {
+        let hub = AudioHub.shared
+        var stuck = false
+        for s in [Side.a, .b] {
+            let d = deck(s)
+            guard d.isPlaying, d.duration > 0, d.position < d.duration - 1 else { lastPos[s] = nil; continue }
+            if let (p, t) = lastPos[s], abs(d.position - p) < 0.01 {
+                if Date().timeIntervalSince(t) > 1.5 { stuck = true }
+            } else {
+                lastPos[s] = (d.position, Date())
+            }
+        }
+        if !hub.engine.isRunning || stuck {
+            if Date().timeIntervalSince(lastRestart) > 4 {
+                lastRestart = Date()
+                hub.forceRestart()
+                lastPos = [:]
+                status = "Audio riavviato automaticamente"
+            }
+            audioProblem = hub.engine.isRunning ? (stuck ? "Il suono si era bloccato: riavviato. Se succede ancora premi \"Diagnosi audio\" e mandami il testo." : nil)
+                : "Il motore audio è spento" + (hub.lastError.map { ": \($0)" } ?? "") + "."
+        } else if audioProblem != nil, hub.engine.isRunning, !stuck {
+            audioProblem = nil
+        }
+    }
+
+    func restartAudio() {
+        AudioHub.shared.forceRestart()
+        lastPos = [:]
+        audioProblem = AudioHub.shared.engine.isRunning ? nil : "Il motore audio non si accende" + (AudioHub.shared.lastError.map { ": \($0)" } ?? "")
+    }
+
     private func tick() {
+        watchdog()
         guard !fading else { return }
         let cur = liveDeck
         // Se è stata avviata a mano l'altra consolle mentre questa è ferma, il testo segue quella che suona.
