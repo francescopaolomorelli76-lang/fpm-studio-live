@@ -367,7 +367,7 @@ final class KaraokePlayer: ObservableObject {
     func setGain(_ ch: Int, _ g: Double) {
         guard let i = channels.firstIndex(where: { $0.channel == ch }) else { return }
         channels[i].gain = g
-        ch.sequencer.setGain(ch, g)
+        self.ch.sequencer.setGain(ch, g)
     }
 
     /// Spegne o accende la melodia (per lasciarla alla voce).
