@@ -103,6 +103,14 @@ struct DeckPanel: View {
                     if let b = player.bpm { Text("\(Int((b * player.tempo).rounded())) BPM") }
                 }.font(.system(size: 10)).foregroundColor(Theme.soft)
             }
+            if player.downloading {
+                HStack(spacing: 6) {
+                    ProgressView().scaleEffect(0.5).frame(width: 14, height: 14)
+                    Text("☁︎ Scarico da iCloud… parte appena arriva").font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.warn)
+                }
+            } else if player.status.hasPrefix("Impossibile") || player.status.hasPrefix("iCloud non") {
+                Text(player.status).font(.system(size: 11, weight: .semibold)).foregroundColor(.red).lineLimit(3)
+            }
             DeckTimeline(player: player, accent: accent)
             HStack(spacing: 8) {
                 Button(action: { player.seek(to: 0) }) { Image(systemName: "backward.end.fill") }.buttonStyle(NeonButtonStyle(prominent: false))
@@ -298,7 +306,10 @@ struct RepertoirePanel: View {
         let done = console.played.contains(it.path)
         return HStack(spacing: 8) {
             Text("\(i + 1)").font(.system(size: 10, weight: .bold)).frame(width: 20).foregroundColor(Theme.soft)
-            Image(systemName: done ? "checkmark.circle.fill" : it.kind.icon).foregroundColor(done ? .green : Theme.cyan)
+            let cloud = ICloudFiles.needsDownload(it.url)
+            Image(systemName: done ? "checkmark.circle.fill" : (cloud ? "icloud.and.arrow.down" : it.kind.icon))
+                .foregroundColor(done ? .green : (cloud ? Theme.warn : Theme.cyan))
+                .help(cloud ? "Sta arrivando da iCloud" : "")
             VStack(alignment: .leading, spacing: 0) {
                 Text(it.title).font(.system(size: 12, weight: onA || onB ? .bold : .regular)).lineLimit(1)
                     .foregroundColor(done ? Theme.soft : Theme.ink)

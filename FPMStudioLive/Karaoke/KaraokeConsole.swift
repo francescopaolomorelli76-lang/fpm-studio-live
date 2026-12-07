@@ -24,7 +24,7 @@ final class KaraokeConsole: ObservableObject {
     @Published private(set) var live: Side = .a
     /// Consolle a cui si riferiscono i comandi grandi (tono, mixer, testo…): l'ultima toccata.
     @Published var focus: Side = .a
-    @Published var repertoires: [Repertoire] { didSet { save() } }
+    @Published var repertoires: [Repertoire] { didSet { save(); prefetchAll() } }
     @Published var automix: Bool { didSet { d.set(automix, forKey: "kc.automix") } }
     @Published var fadeSeconds: Double { didSet { d.set(fadeSeconds, forKey: "kc.fade") } }
     @Published var nextFrom: NextFrom { didSet { d.set(nextFrom.rawValue, forKey: "kc.next") } }
@@ -62,6 +62,12 @@ final class KaraokeConsole: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer!, forMode: .common)
         KaraokeConsole.current = self
+        prefetchAll()
+    }
+
+    /// I brani dei repertori che stanno su iCloud vengono scaricati subito, così la sera sono già pronti.
+    func prefetchAll() {
+        ICloudFiles.prefetch(repertoires.flatMap { $0.paths }.map { URL(fileURLWithPath: $0) })
     }
 
     func deck(_ s: Side) -> KaraokePlayer { s == .a ? deckA : deckB }
@@ -208,7 +214,7 @@ final class KaraokeConsole: ObservableObject {
                 }
             }
         }
-        if left <= fadeSeconds, nextDeck.item != nil, !nextDeck.isPlaying {
+        if left <= fadeSeconds, nextDeck.isReady, !nextDeck.isPlaying {
             crossfade()
         }
     }
@@ -217,7 +223,10 @@ final class KaraokeConsole: ObservableObject {
     func crossfade() {
         let fromSide = live, toSide = other(live)
         let from = deck(fromSide), to = deck(toSide)
-        guard !fading, to.item != nil else { status = "Carica prima un brano sull'altra consolle"; return }
+        guard !fading, to.isReady else {
+            status = to.downloading ? "Il brano della consolle \(to.deckName) sta arrivando da iCloud: un attimo" : "Carica prima un brano sull'altra consolle"
+            return
+        }
         guard from.isPlaying else { play(toSide); return }
         fading = true
         fadeProgress = 0
@@ -253,7 +262,7 @@ final class KaraokeConsole: ObservableObject {
         guard side == live, !fading else { return }
         // Fine brano senza sfumata (automix spento o brano successivo non pronto).
         let o = other(side)
-        if automix, deck(o).item != nil, !deck(o).isPlaying {
+        if automix, deck(o).isReady, !deck(o).isPlaying {
             play(o)
         } else if automix, let (it, r) = nextItem() {
             load(it, into: o, from: r)

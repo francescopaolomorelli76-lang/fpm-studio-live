@@ -44,6 +44,11 @@ final class KaraokePlayer: ObservableObject {
     @Published private(set) var melodyChannel: Int?
     @Published private(set) var cdg: CDGDecoder?
     @Published private(set) var lyricsSource = ""
+    /// Il brano è su iCloud e lo sto scaricando: parte appena arriva.
+    @Published private(set) var downloading = false
+    private var pendingDownload: String?
+    /// Brano caricato e pronto a suonare.
+    var isReady: Bool { item != nil && kind != nil && !downloading && duration > 0 }
 
     // Funzioni avanzate: marker, loop, eventi, leggio, metronomo, volume brano.
     @Published var markers: [SongMarker] = []
@@ -111,6 +116,25 @@ final class KaraokePlayer: ObservableObject {
     func load(_ item: LibraryItem, autoplay: Bool = false) {
         stop()
         advanceWork?.cancel(); countdownToNext = nil
+        // Brano su iCloud non ancora sul Mac: lo scarico e lo carico appena arriva.
+        if ICloudFiles.needsDownload(item.url) {
+            self.item = item
+            kind = nil
+            duration = 0
+            downloading = true
+            pendingDownload = item.path
+            status = "Scarico \"\(item.title)\" da iCloud… parte appena arriva"
+            ICloudFiles.ensure(item.url) { [weak self] ok in
+                guard let self = self, self.pendingDownload == item.path else { return }
+                self.pendingDownload = nil
+                self.downloading = false
+                if ok { self.load(item, autoplay: autoplay) }
+                else { self.status = "iCloud non ha scaricato \"\(item.title)\": controlla la connessione o scaricalo dal Finder (clic destro → Scarica ora)" }
+            }
+            return
+        }
+        pendingDownload = nil
+        downloading = false
         self.item = item
         kind = item.kind
         status = ""
