@@ -25,6 +25,17 @@ enum AudioDiagnostics {
         return u
     }
 
+    /// Brano audio di prova (tono di 30 s) in MP3 e M4A.
+    static func testAudio(_ ext: String) -> URL {
+        let sr = 44100.0, n = Int(sr * 30)
+        var L = [Float](repeating: 0, count: n), R = [Float](repeating: 0, count: n)
+        for i in 0..<n { let v = Float(0.3 * sin(2 * Double.pi * 330 * Double(i) / sr)); L[i] = v; R[i] = v }
+        let a = RenderedAudio(left: L, right: R, sampleRate: sr)
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("diagnosi-karaoke-\(ext).\(ext)")
+        do { try AudioLabDSP.write(a, to: u, format: ext == "mp3" ? .mp3_320 : .m4a) } catch { log("file di prova \(ext) non creato: \(error)") }
+        return u
+    }
+
     /// Livello medio dell'uscita per un secondo.
     static func measure(_ label: String, done: @escaping () -> Void) {
         let hub = AudioHub.shared
@@ -51,6 +62,29 @@ enum AudioDiagnostics {
         log("in onda: \(c.live) · main mixer volume=\(h.engine.mainMixerNode.outputVolume)")
     }
 
+    static func audioTest(_ c: KaraokeConsole, _ ext: String, done: @escaping () -> Void) {
+        log("===== prova \(ext.uppercased()) =====")
+        let item = LibraryItem(url: testAudio(ext))
+        c.deckA.stop(); c.deckB.stop()
+        c.load(item, into: .a)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            state(c)
+            measure("\(ext) solo A") {
+                c.load(item, into: .b)
+                c.play(.b)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    state(c)
+                    measure("\(ext) A + B") {
+                        c.deckA.stop()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            measure("\(ext) solo B") { c.deckB.stop(); done() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     static func run() {
         guard enabled else { return }
         log("avvio")
@@ -73,8 +107,8 @@ enum AudioDiagnostics {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
                                 log("— dopo la sfumata —")
                                 state(c)
-                                log("fine")
-                                exit(0)
+                                c.deckA.stop(); c.deckB.stop()
+                                audioTest(c, "mp3") { audioTest(c, "m4a") { log("fine"); exit(0) } }
                             }
                         }
                     }

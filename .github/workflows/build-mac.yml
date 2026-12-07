@@ -65,7 +65,7 @@ jobs:
           APP="build/Build/Products/Release/FPM Studio Live.app/Contents/MacOS/FPM Studio Live"
           FPM_DIAGNOSI_AUDIO=1 "$APP" > diagnosi.txt 2>&1 &
           PID=$!
-          for i in $(seq 1 60); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          for i in $(seq 1 120); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           kill $PID 2>/dev/null || true
           grep "DIAGNOSI" diagnosi.txt || tail -40 diagnosi.txt
       - name: Impacchetta
