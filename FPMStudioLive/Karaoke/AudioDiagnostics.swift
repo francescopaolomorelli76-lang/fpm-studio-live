@@ -115,6 +115,34 @@ enum AudioDiagnostics {
         }
     }
 
+    /// Tonalità memorizzata nel repertorio: +3, ricarico, tolgo dal repertorio, ricarico.
+    static func keyMemoryTest(_ c: KaraokeConsole, done: @escaping () -> Void) {
+        log("===== prova tonalità nel repertorio =====")
+        c.deckA.stop(); c.deckB.stop()
+        let u = testAudio("mp3")
+        let item = LibraryItem(url: u)
+        c.add([u], to: 1)
+        c.load(item, into: .a, from: 1)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            c.deckA.transpose = 3
+            log("tono impostato: \(c.deckA.transpose) · memorizzato nel repertorio 2: \(c.repertoires[1].transpose[u.path].map(String.init) ?? "nessuno")")
+            c.load(LibraryItem(url: FileManager.default.temporaryDirectory.appendingPathComponent("diagnosi-karaoke.mid")), into: .a)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                c.load(item, into: .a, from: 1)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    log("ricaricato dal repertorio: tono = \(c.deckA.transpose) (atteso 3) · suona = \(c.deckA.isPlaying)")
+                    c.remove(u.path, from: 1)
+                    c.load(item, into: .a)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        log("tolto dal repertorio e ricaricato: tono = \(c.deckA.transpose) (atteso 0)")
+                        c.deckA.stop()
+                        done()
+                    }
+                }
+            }
+        }
+    }
+
     static func run() {
         guard enabled else { return }
         log("avvio")
@@ -138,7 +166,7 @@ enum AudioDiagnostics {
                                 log("— dopo la sfumata —")
                                 state(c)
                                 c.deckA.stop(); c.deckB.stop()
-                                audioTest(c, "mp3") { audioTest(c, "m4a") { log("fine"); exit(0) } }
+                                audioTest(c, "mp3") { audioTest(c, "m4a") { keyMemoryTest(c) { log("fine"); exit(0) } } }
                             }
                         }
                     }
