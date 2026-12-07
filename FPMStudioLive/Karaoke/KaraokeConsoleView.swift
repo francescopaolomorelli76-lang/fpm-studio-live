@@ -206,10 +206,12 @@ struct AutomixBar: View {
                         Text("SFUMATA \(Int(console.fadeSeconds)) s").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.soft)
                         Slider(value: $console.fadeSeconds, in: 2...15, step: 1).frame(width: 130).controlSize(.small)
                     }
+                    Toggle("Scelta automatica", isOn: $console.autoSelect).toggleStyle(.switch)
+                        .help("Spenta: scegli tu il prossimo brano (trascinalo o doppio clic) e l'automix sfuma su quello")
                     Picker("Prossimo da", selection: $console.nextFrom) {
                         ForEach(KaraokeConsole.NextFrom.allCases) { f in Text(console.label(f)).tag(f) }
-                    }.frame(width: 330)
-                    if let (it, _) = console.nextItem() {
+                    }.frame(width: 330).disabled(!console.autoSelect)
+                    if console.autoSelect, let (it, _) = console.nextItem() {
                         Text("Prossimo: \(it.title)").font(.system(size: 11, weight: .semibold)).foregroundColor(Theme.cyan).lineLimit(1)
                     }
                 }
@@ -316,6 +318,13 @@ struct RepertoirePanel: View {
                 if !it.artist.isEmpty { Text(it.artist).font(.system(size: 10)).foregroundColor(Theme.soft).lineLimit(1) }
             }
             Spacer()
+            if let k = console.repertoires[index].transpose[it.path] {
+                Text(k > 0 ? "+\(k)" : "\(k)").font(.system(size: 10, weight: .heavy)).foregroundColor(Theme.warn)
+                    .help("Tonalità memorizzata in questo repertorio")
+            }
+            if let t = console.repertoires[index].tempo[it.path] {
+                Text("\(Int((t * 100).rounded()))%").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.soft)
+            }
             if onA { Text("A").font(.system(size: 10, weight: .heavy)).foregroundColor(Theme.cyan) }
             if onB { Text("B").font(.system(size: 10, weight: .heavy)).foregroundColor(Theme.magenta) }
         }

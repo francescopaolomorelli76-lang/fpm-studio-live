@@ -26,8 +26,12 @@ final class KaraokePlayer: ObservableObject {
     @Published private(set) var kind: SongKind?
     @Published private(set) var isPlaying = false
     @Published private(set) var duration: Double = 0
-    @Published var transpose = 0 { didSet { applyTransposeTempo() } }
-    @Published var tempo = 1.0 { didSet { applyTransposeTempo() } }
+    @Published var transpose = 0 { didSet { applyTransposeTempo(); keyChanged() } }
+    @Published var tempo = 1.0 { didSet { applyTransposeTempo(); keyChanged() } }
+    /// Chiamato quando l'utente cambia tono o tempo (non durante il caricamento): la consolle lo salva nel repertorio.
+    var onKeyChange: ((Int, Double) -> Void)?
+    private var loadingKey = false
+    private func keyChanged() { if !loadingKey, item != nil { onKeyChange?(transpose, tempo) } }
     @Published var lyrics = KaraokeLyrics()
     @Published var chords: [ChordEvent] = []
     @Published var sections: [SongSection] = []
@@ -113,7 +117,8 @@ final class KaraokePlayer: ObservableObject {
 
     // MARK: Caricamento
 
-    func load(_ item: LibraryItem, autoplay: Bool = false) {
+    /// `transpose`/`tempo`: tonalità e tempo memorizzati nel repertorio (hanno la precedenza su quelli del brano).
+    func load(_ item: LibraryItem, autoplay: Bool = false, transpose wantedKey: Int? = nil, tempo wantedTempo: Double? = nil) {
         stop()
         advanceWork?.cancel(); countdownToNext = nil
         // Brano su iCloud non ancora sul Mac: lo scarico e lo carico appena arriva.
@@ -128,7 +133,7 @@ final class KaraokePlayer: ObservableObject {
                 guard let self = self, self.pendingDownload == item.path else { return }
                 self.pendingDownload = nil
                 self.downloading = false
-                if ok { self.load(item, autoplay: autoplay) }
+                if ok { self.load(item, autoplay: autoplay, transpose: wantedKey, tempo: wantedTempo) }
                 else { self.status = "iCloud non ha scaricato \"\(item.title)\": controlla la connessione o scaricalo dal Finder (clic destro → Scarica ora)" }
             }
             return
@@ -213,8 +218,10 @@ final class KaraokePlayer: ObservableObject {
             status = "Impossibile aprire il brano: \(error.localizedDescription)"
             return
         }
-        transpose = sidecar?.defaultTranspose ?? 0
-        tempo = sidecar?.defaultTempo ?? 1
+        loadingKey = true
+        transpose = wantedKey ?? sidecar?.defaultTranspose ?? 0
+        tempo = wantedTempo ?? sidecar?.defaultTempo ?? 1
+        loadingKey = false
         if status.isEmpty {
             let n = lyrics.flat.count
             if !lyrics.isEmpty {

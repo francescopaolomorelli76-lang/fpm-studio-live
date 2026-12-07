@@ -6,7 +6,21 @@ struct Repertoire: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
     var paths: [String] = []
+    /// Tonalità e tempo scelti per ogni brano di questo repertorio (si azzerano se il brano viene tolto).
+    var transpose: [String: Int] = [:]
+    var tempo: [String: Double] = [:]
     var items: [LibraryItem] { paths.map { LibraryItem(url: URL(fileURLWithPath: $0)) } }
+
+    init(name: String) { self.name = name }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try c.decode(String.self, forKey: .name)
+        paths = try c.decodeIfPresent([String].self, forKey: .paths) ?? []
+        transpose = try c.decodeIfPresent([String: Int].self, forKey: .transpose) ?? [:]
+        tempo = try c.decodeIfPresent([String: Double].self, forKey: .tempo) ?? [:]
+    }
 }
 
 /// Doppia consolle karaoke: due lettori completi (A e B), il testo di quello in onda al centro,
@@ -28,6 +42,8 @@ final class KaraokeConsole: ObservableObject {
     @Published var automix: Bool { didSet { d.set(automix, forKey: "kc.automix") } }
     @Published var fadeSeconds: Double { didSet { d.set(fadeSeconds, forKey: "kc.fade") } }
     @Published var nextFrom: NextFrom { didSet { d.set(nextFrom.rawValue, forKey: "kc.next") } }
+    /// Scelta automatica del brano successivo dai repertori (spenta: carichi tu, l'automix sfuma su quello).
+    @Published var autoSelect: Bool { didSet { d.set(autoSelect, forKey: "kc.autoSelect") } }
     @Published private(set) var fading = false
     @Published private(set) var fadeProgress = 0.0
     /// Brani già cantati stasera (spunta nei repertori).
@@ -57,8 +73,11 @@ final class KaraokeConsole: ObservableObject {
         automix = d.object(forKey: "kc.automix") as? Bool ?? true
         fadeSeconds = d.object(forKey: "kc.fade") as? Double ?? 6
         nextFrom = NextFrom(rawValue: d.string(forKey: "kc.next") ?? "") ?? .alternate
+        autoSelect = d.object(forKey: "kc.autoSelect") as? Bool ?? true
         deckA.onSongEnded = { [weak self] in self?.ended(.a) }
         deckB.onSongEnded = { [weak self] in self?.ended(.b) }
+        deckA.onKeyChange = { [weak self] k, t in self?.rememberKey(.a, k, t) }
+        deckB.onKeyChange = { [weak self] k, t in self?.rememberKey(.b, k, t) }
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer!, forMode: .common)
         KaraokeConsole.current = self
@@ -85,17 +104,42 @@ final class KaraokeConsole: ObservableObject {
 
     // MARK: Caricamento
 
-    /// Carica un brano su una consolle. Parte da solo se in quel momento non suona niente.
+    /// Repertorio a cui appartiene un brano (quello da cui è stato caricato, altrimenti il primo che lo contiene).
+    func repertoireIndex(of path: String) -> Int? {
+        if let r = origin[path], repertoires[r].paths.contains(path) { return r }
+        return repertoires.firstIndex { $0.paths.contains(path) }
+    }
+
+    /// Carica sulla consolle con la tonalità e il tempo memorizzati nel repertorio.
+    private func loadDeck(_ dk: KaraokePlayer, _ item: LibraryItem, autoplay: Bool) {
+        let r = repertoireIndex(of: item.path)
+        dk.fadeGain = 1
+        dk.load(item, autoplay: autoplay,
+                transpose: r.flatMap { repertoires[$0].transpose[item.path] },
+                tempo: r.flatMap { repertoires[$0].tempo[item.path] })
+    }
+
+    /// Carica un brano su una consolle (sostituisce quello che c'era, come in Atomix).
+    /// Parte subito se non suonava niente o se quella consolle stava suonando.
     func load(_ item: LibraryItem, into side: Side, from repertoire: Int? = nil) {
         let dk = deck(side)
         if dk.isPlaying && fading { return }
-        let nothingPlaying = !deckA.isPlaying && !deckB.isPlaying
+        let wasPlaying = dk.isPlaying
+        let otherPlaying = deck(other(side)).isPlaying
+        let autoplay = wasPlaying || !otherPlaying
         if let r = repertoire { origin[item.path] = r }
-        dk.fadeGain = 1
-        dk.load(item, autoplay: nothingPlaying)
+        loadDeck(dk, item, autoplay: autoplay)
         focus = side
-        if nothingPlaying { setLive(side); markPlayed(item) }
+        if autoplay { setLive(side); markPlayed(item) }
         if dk === deck(other(live)) { preloaded = true }
+    }
+
+    /// Tono o tempo cambiati su una consolle: li memorizzo nel repertorio del brano.
+    private func rememberKey(_ side: Side, _ key: Int, _ tempo: Double) {
+        guard let path = deck(side).item?.path, let r = repertoireIndex(of: path) else { return }
+        if repertoires[r].transpose[path] == key && repertoires[r].tempo[path] == tempo { return }
+        repertoires[r].transpose[path] = key == 0 ? nil : key
+        repertoires[r].tempo[path] = abs(tempo - 1) < 0.001 ? nil : tempo
     }
 
     /// Doppio clic: il brano va sulla consolle libera (quella non in onda).
@@ -201,13 +245,12 @@ final class KaraokeConsole: ObservableObject {
         let left = remaining(cur)
         let nextDeck = deck(other(live))
         // 20 secondi prima prepara il brano successivo sull'altra consolle.
-        if left < fadeSeconds + 20, !preloaded, !nextDeck.isPlaying {
+        if autoSelect, left < fadeSeconds + 20, !preloaded, !nextDeck.isPlaying {
             preloaded = true
             if nextDeck.item == nil || played.contains(nextDeck.item!.path) {
                 if let (it, r) = nextItem() {
                     origin[it.path] = r
-                    nextDeck.fadeGain = 1
-                    nextDeck.load(it, autoplay: false)
+                    loadDeck(nextDeck, it, autoplay: false)
                     status = "Automix: prossimo \"\(it.title)\" sulla consolle \(nextDeck.deckName)"
                 } else {
                     status = "Automix: i repertori sono finiti"
@@ -264,7 +307,7 @@ final class KaraokeConsole: ObservableObject {
         let o = other(side)
         if automix, deck(o).isReady, !deck(o).isPlaying {
             play(o)
-        } else if automix, let (it, r) = nextItem() {
+        } else if automix, autoSelect, let (it, r) = nextItem() {
             load(it, into: o, from: r)
             if !deck(o).isPlaying { play(o) }
         }
@@ -279,11 +322,16 @@ final class KaraokeConsole: ObservableObject {
         repertoires[r].paths.insert(contentsOf: paths, at: i)
     }
 
-    func remove(_ path: String, from r: Int) { repertoires[r].paths.removeAll { $0 == path } }
+    /// Togliendo un brano dal repertorio si azzerano anche la sua tonalità e il suo tempo.
+    func remove(_ path: String, from r: Int) {
+        repertoires[r].paths.removeAll { $0 == path }
+        repertoires[r].transpose[path] = nil
+        repertoires[r].tempo[path] = nil
+    }
 
     func move(_ r: Int, from: IndexSet, to: Int) { repertoires[r].paths.move(fromOffsets: from, toOffset: to) }
 
-    func clear(_ r: Int) { repertoires[r].paths = [] }
+    func clear(_ r: Int) { repertoires[r].paths = []; repertoires[r].transpose = [:]; repertoires[r].tempo = [:] }
 
     private func save() {
         if let data = try? JSONEncoder().encode(repertoires) { d.set(data, forKey: "kc.repertori") }
