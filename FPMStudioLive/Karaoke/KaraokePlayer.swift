@@ -53,9 +53,17 @@ final class KaraokePlayer: ObservableObject {
     @Published var banner: String?
     @Published var documentURL: URL?
     @Published var pdfPage = 1
-    @Published var metronome = false { didSet { hub.sequencer.metronome = metronome } }
+    @Published var metronome = false { didSet { ch.sequencer.metronome = metronome } }
     @Published var precount = false
-    @Published var songVolume = 1.0 { didSet { hub.karaokeMixer.outputVolume = Float(songVolume) } }
+    @Published var songVolume = 1.0 { didSet { applyVolume() } }
+    /// Volume della sfumata tra le due consolle (0…1), moltiplicato per il volume del brano.
+    @Published var fadeGain = 1.0 { didSet { applyVolume() } }
+    private func applyVolume() { ch.mixer.outputVolume = Float(songVolume * fadeGain) }
+    /// Consolle karaoke (A o B) e canale audio usato.
+    let deckName: String
+    let ch: KaraokeChannel
+    /// Se impostato, a fine brano si chiama questo invece di passare da soli alla scaletta (lo gestisce la consolle doppia).
+    var onSongEnded: (() -> Void)?
     @Published private(set) var bassChannels: Set<Int> = []
     var lastEventTime = 0.0
     var fadeTimer: Timer?
@@ -69,19 +77,22 @@ final class KaraokePlayer: ObservableObject {
         set { if abs(clock.position - newValue) > 0.0005 { clock.position = newValue } }
     }
     private let hub = AudioHub.shared
-    private let fileAudio = AudioFilePlayer()
+    private let fileAudio: AudioFilePlayer
     private var timer: Timer?
     private var videoUsesOwnAudio = false
     private var advanceWork: DispatchWorkItem?
     private let settings = AppSettings.shared
 
-    init() {
+    init(channel: KaraokeChannel = AudioHub.shared.karaokeA, deckName: String = "A") {
+        self.ch = channel
+        self.deckName = deckName
+        self.fileAudio = AudioFilePlayer(channel: channel)
         hub.start()
-        _ = hub.loadSoundBank(path: settings.effectiveSoundFontPath)
+        _ = ch.loadSoundBank(path: settings.effectiveSoundFontPath)
         if !settings.synthPluginID.isEmpty { usePlugin(id: settings.synthPluginID, name: settings.synthPluginName) }
-        hub.synthReverb.wetDryMix = Float(settings.synthReverb)
-        AudioHub.configureSynthEQ(hub.synthEQ, enabled: settings.synthEQ)
-        hub.sequencer.onEnd = { [weak self] in self?.songEnded() }
+        ch.synthReverb.wetDryMix = Float(settings.synthReverb)
+        AudioHub.configureSynthEQ(ch.synthEQ, enabled: settings.synthEQ)
+        ch.sequencer.onEnd = { [weak self] in self?.songEnded() }
         ExclusivePlayback.observe({ "karaoke" }) { [weak self] in
             guard let self = self, self.isPlaying else { return }
             self.pause()
@@ -114,7 +125,7 @@ final class KaraokePlayer: ObservableObject {
             case .midi:
                 let m = try MIDIFile(url: item.url)
                 midi = m
-                hub.sequencer.load(m)
+                ch.sequencer.load(m)
                 duration = m.duration
                 bpm = m.mainBPM
                 if let l = sidecar?.lyrics, !l.isEmpty { lyrics = Self.repaired(l); lyricsSource = "testo salvato in FPM Studio Live" }
@@ -231,7 +242,7 @@ final class KaraokePlayer: ObservableObject {
         hub.start()
         advanceWork?.cancel(); countdownToNext = nil
         switch k {
-        case .midi: precount ? hub.sequencer.playWithCount() : hub.sequencer.play()
+        case .midi: precount ? ch.sequencer.playWithCount() : ch.sequencer.play()
         case .audio: fileAudio.play()
         case .video:
             if videoUsesOwnAudio { videoPlayer?.rate = Float(tempo) } else { fileAudio.play(); videoPlayer?.rate = Float(tempo) }
@@ -241,7 +252,7 @@ final class KaraokePlayer: ObservableObject {
 
     func pause() {
         switch kind {
-        case .midi: hub.sequencer.pause()
+        case .midi: ch.sequencer.pause()
         case .audio: fileAudio.pause()
         case .video: videoPlayer?.pause(); if !videoUsesOwnAudio { fileAudio.pause() }
         case .none: break
@@ -252,8 +263,8 @@ final class KaraokePlayer: ObservableObject {
     func togglePlay() { isPlaying ? pause() : play() }
 
     func stop() {
-        hub.sequencer.pause()
-        hub.sequencer.seek(to: 0)
+        ch.sequencer.pause()
+        ch.sequencer.seek(to: 0)
         fileAudio.stop()
         videoPlayer?.pause()
         videoPlayer?.seek(to: .zero)
@@ -265,7 +276,7 @@ final class KaraokePlayer: ObservableObject {
     func seek(to t: Double) {
         let s = max(0, min(t, duration))
         switch kind {
-        case .midi: hub.sequencer.seek(to: s)
+        case .midi: ch.sequencer.seek(to: s)
         case .audio: fileAudio.seek(to: s)
         case .video:
             if !videoUsesOwnAudio { fileAudio.seek(to: s) }
@@ -279,8 +290,8 @@ final class KaraokePlayer: ObservableObject {
     func skip(_ delta: Double) { seek(to: position + delta) }
 
     private func applyTransposeTempo() {
-        hub.sequencer.setTranspose(transpose)
-        hub.sequencer.speed = tempo
+        ch.sequencer.setTranspose(transpose)
+        ch.sequencer.speed = tempo
         fileAudio.set(transpose: transpose, tempo: tempo)
         if isPlaying, kind == .video { videoPlayer?.rate = Float(tempo) }
     }
@@ -289,7 +300,7 @@ final class KaraokePlayer: ObservableObject {
         guard let k = kind else { return }
         defer { advancedTick(); updateCDG() }
         switch k {
-        case .midi: position = hub.sequencer.position
+        case .midi: position = ch.sequencer.position
         case .audio: position = fileAudio.position
         case .video:
             if videoUsesOwnAudio {
@@ -356,7 +367,7 @@ final class KaraokePlayer: ObservableObject {
     func setGain(_ ch: Int, _ g: Double) {
         guard let i = channels.firstIndex(where: { $0.channel == ch }) else { return }
         channels[i].gain = g
-        hub.sequencer.setGain(ch, g)
+        ch.sequencer.setGain(ch, g)
     }
 
     /// Spegne o accende la melodia (per lasciarla alla voce).
@@ -369,13 +380,14 @@ final class KaraokePlayer: ObservableObject {
 
     private func applyMixer() {
         let anySolo = channels.contains { $0.solo }
-        for c in channels { hub.sequencer.setMuted(c.channel, c.muted || (anySolo && !c.solo)) }
+        for c in channels { ch.sequencer.setMuted(c.channel, c.muted || (anySolo && !c.solo)) }
     }
 
     // MARK: Fine brano e scaletta
 
     private func songEnded() {
         isPlaying = false
+        if let h = onSongEnded { h(); return }
         guard settings.autoAdvance, let lib = library else { return }
         if let cur = item, let i = lib.setlist.firstIndex(of: cur) { lib.setlist.remove(at: i) }
         guard let next = lib.setlist.first else { status = "Scaletta terminata"; return }
@@ -425,39 +437,39 @@ final class KaraokePlayer: ObservableObject {
             let s = GMSynth.makePlugin(id: id, name: name)
             DispatchQueue.main.async {
                 guard let s = s else { self.status = "Non riesco ad avviare \(name)"; return }
-                self.hub.useSynth(s)
-                if let m = self.midi { self.hub.sequencer.load(m); self.applyMixerAfterReload() }
+                self.ch.useSynth(s)
+                if let m = self.midi { self.ch.sequencer.load(m); self.applyMixerAfterReload() }
                 self.status = "Suoni: \(name)"
             }
         }
     }
 
     private func applyMixerAfterReload() {
-        hub.sequencer.setTranspose(transpose)
-        hub.sequencer.speed = tempo
-        for c in channels { hub.sequencer.setGain(c.channel, c.gain) }
+        ch.sequencer.setTranspose(transpose)
+        ch.sequencer.speed = tempo
+        for c in channels { ch.sequencer.setGain(c.channel, c.gain) }
         let anySolo = channels.contains { $0.solo }
-        for c in channels { hub.sequencer.setMuted(c.channel, c.muted || (anySolo && !c.solo)) }
+        for c in channels { ch.sequencer.setMuted(c.channel, c.muted || (anySolo && !c.solo)) }
     }
 
     /// Torna ai SoundFont (sintetizzatore di sistema con il .sf2 scelto).
     func useSoundFont() {
-        if hub.synth.isPlugin {
-            hub.useSynth(GMSynth())
-            if let m = midi { hub.sequencer.load(m); applyMixerAfterReload() }
+        if ch.synth.isPlugin {
+            ch.useSynth(GMSynth())
+            if let m = midi { ch.sequencer.load(m); applyMixerAfterReload() }
         }
     }
 
     func reloadSoundFont() {
         settings.synthPluginID = ""
         if settings.soundFontPath == AppSettings.appleSounds {
-            hub.useSynth(GMSynth())   // sintetizzatore pulito, senza banchi caricati
-            if let m = midi { hub.sequencer.load(m); applyMixerAfterReload() }
+            ch.useSynth(GMSynth())   // sintetizzatore pulito, senza banchi caricati
+            if let m = midi { ch.sequencer.load(m); applyMixerAfterReload() }
             status = "Suoni: \(settings.soundFontName)"
             return
         }
         useSoundFont()
-        status = hub.loadSoundBank(path: settings.effectiveSoundFontPath) ? "SoundFont caricato: \(settings.soundFontName)" : "SoundFont non valido"
+        status = ch.loadSoundBank(path: settings.effectiveSoundFontPath) ? "SoundFont caricato: \(settings.soundFontName)" : "SoundFont non valido"
     }
 
     /// Accordi trasposti per la visualizzazione.

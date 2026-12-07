@@ -4,6 +4,7 @@ import AVFoundation
 /// Riproduce mp3/m4a/wav e l'audio dei video con tono e tempo indipendenti.
 final class AudioFilePlayer {
     private let hub = AudioHub.shared
+    private let channel: KaraokeChannel
     private var file: AVAudioFile?
     private var startFrame: AVAudioFramePosition = 0
     private var scheduledToken = 0
@@ -11,9 +12,10 @@ final class AudioFilePlayer {
     private(set) var isPlaying = false
     var onEnd: (() -> Void)?
 
-    var player: AVAudioPlayerNode { hub.filePlayer }
+    var player: AVAudioPlayerNode { channel.filePlayer }
 
-    init() {
+    init(channel: KaraokeChannel = AudioHub.shared.karaokeA) {
+        self.channel = channel
         NotificationCenter.default.addObserver(forName: AudioHub.restartedNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.isPlaying else { return }
             let p = self.position
@@ -93,8 +95,8 @@ final class AudioFilePlayer {
 
     /// Tono in semitoni e tempo (1 = originale).
     func set(transpose: Int, tempo: Double) {
-        hub.fileTimePitch.pitch = Float(transpose * 100)
-        hub.fileTimePitch.rate = Float(tempo)
+        channel.fileTimePitch.pitch = Float(transpose * 100)
+        channel.fileTimePitch.rate = Float(tempo)
     }
 }
 

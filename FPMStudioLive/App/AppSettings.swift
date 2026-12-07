@@ -13,8 +13,8 @@ final class AppSettings: ObservableObject {
     @Published var lyricsFontSize: Double { didSet { d.set(lyricsFontSize, forKey: "lyricsFontSize") } }
     @Published var autoAdvance: Bool { didSet { d.set(autoAdvance, forKey: "autoAdvance") } }
     @Published var pauseBetweenSongs: Double { didSet { d.set(pauseBetweenSongs, forKey: "pauseBetweenSongs") } }
-    @Published var synthReverb: Double { didSet { d.set(synthReverb, forKey: "synthReverb"); AudioHub.shared.synthReverb.wetDryMix = Float(synthReverb) } }
-    @Published var synthEQ: Bool { didSet { d.set(synthEQ, forKey: "synthEQ"); AudioHub.configureSynthEQ(AudioHub.shared.synthEQ, enabled: synthEQ) } }
+    @Published var synthReverb: Double { didSet { d.set(synthReverb, forKey: "synthReverb"); AudioHub.shared.karaokeChannels.forEach { $0.synthReverb.wetDryMix = Float(synthReverb) } } }
+    @Published var synthEQ: Bool { didSet { d.set(synthEQ, forKey: "synthEQ"); AudioHub.shared.karaokeChannels.forEach { AudioHub.configureSynthEQ($0.synthEQ, enabled: synthEQ) } } }
     @Published var crossfadeSeconds: Double { didSet { d.set(crossfadeSeconds, forKey: "crossfadeSeconds") } }
     @Published var libraryFolders: [String] { didSet { d.set(libraryFolders, forKey: "libraryFolders") } }
     /// Show lock: blocca modifiche accidentali durante lo spettacolo.

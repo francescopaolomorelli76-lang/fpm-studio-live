@@ -46,6 +46,7 @@ struct ContentView: View {
     @EnvironmentObject var recorder: VoiceRecorder
     @EnvironmentObject var shortcuts: ShortcutManager
     @EnvironmentObject var tombola: TombolaGame
+    @EnvironmentObject var console: KaraokeConsole
     @EnvironmentObject var audioLab: AudioLabModel
     @State private var section: AppSection = .karaoke
     @State private var showLibrary = true
@@ -68,7 +69,7 @@ struct ContentView: View {
                     Group {
                         switch section {
                         case .karaoke:
-                            KaraokeView(player: player, library: library, mic: mic)
+                            KaraokeConsoleView(console: console, library: library, mic: mic)
                         case .dj:
                             ScrollView(.vertical) { DJView(dj: dj, library: library).padding(.trailing, 6) }
                         case .audioLab:
@@ -95,6 +96,8 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .overlay(Group { if !activated { ActivationView { withAnimation { activated = true } } } })
         .frame(minWidth: 720, minHeight: 480)
+        // Monitor web e testo per il pubblico seguono la consolle in onda.
+        .onReceive(console.$live) { _ in web.player = console.liveDeck }
         .onAppear {
             player.library = library
             shortcuts.player = player
@@ -102,6 +105,8 @@ struct ContentView: View {
             web.player = player
             background.bind(to: player)
             player.onPlaySample = { [weak s = sampler] slot in s?.trigger(slot) }
+            console.deckB.library = library
+            console.deckB.onPlaySample = { [weak s = sampler] slot in s?.trigger(slot) }
         }
     }
 
@@ -143,6 +148,7 @@ struct LibraryView: View {
     var ai: AIStudioModel
     @Binding var section: AppSection
     @State private var selection: LibraryItem?
+    @EnvironmentObject var console: KaraokeConsole
 
     var body: some View {
         Panel(title: "Archivio brani", icon: "books.vertical") {
@@ -166,11 +172,14 @@ struct LibraryView: View {
                     }
                 }
                 .contentShape(Rectangle())
-                .onTapGesture(count: 2) { player.load(it, autoplay: true); section = .karaoke }
+                .onTapGesture(count: 2) { console.loadOnFreeDeck(it); section = .karaoke }
                 .onDrag { NSItemProvider(object: it.url as NSURL) }
                 .contextMenu {
-                    Button("Canta ora") { player.load(it, autoplay: true); section = .karaoke }
-                    Button("Aggiungi alla scaletta") { library.enqueue(it) }
+                    Button("Canta ora (consolle libera)") { console.loadOnFreeDeck(it); section = .karaoke }
+                    Button("Carica sulla consolle karaoke A") { console.load(it, into: .a); section = .karaoke }
+                    Button("Carica sulla consolle karaoke B") { console.load(it, into: .b); section = .karaoke }
+                    Button("Aggiungi a \(console.repertoires[0].name)") { console.add([it.url], to: 0) }
+                    Button("Aggiungi a \(console.repertoires[1].name)") { console.add([it.url], to: 1) }
                     Divider()
                     Button("Carica nel deck A") { dj.load(it.url, into: dj.deckA); section = .dj }
                     Button("Carica nel deck B") { dj.load(it.url, into: dj.deckB); section = .dj }

@@ -23,7 +23,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct FPMStudioLiveApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var player = KaraokePlayer()
+    @StateObject private var player: KaraokePlayer
+    @StateObject private var console: KaraokeConsole
+
+    init() {
+        let p = KaraokePlayer()
+        _player = StateObject(wrappedValue: p)
+        _console = StateObject(wrappedValue: KaraokeConsole(deckA: p))
+    }
     @StateObject private var library = Library()
     @StateObject private var dj = DJController()
     @StateObject private var mic = MicEngine()
@@ -43,6 +50,7 @@ struct FPMStudioLiveApp: App {
         WindowGroup("FPM Studio Live") {
             ContentView()
                 .environmentObject(player)
+                .environmentObject(console)
                 .environmentObject(library)
                 .environmentObject(dj)
                 .environmentObject(mic)
@@ -73,7 +81,7 @@ struct FPMStudioLiveApp: App {
                 Button("Indietro 5 s") { player.skip(-5) }.keyboardShortcut(.leftArrow, modifiers: [.command])
                 Divider()
                 Button("Brano successivo") { player.playNextNow() }.keyboardShortcut("n", modifiers: [.command, .shift])
-                Button("Schermo esterno") { ExternalDisplay.shared.toggle(player: player) }.keyboardShortcut("e", modifiers: [.command, .shift])
+                Button("Schermo esterno") { ExternalDisplay.shared.toggle(console: console) }.keyboardShortcut("e", modifiers: [.command, .shift])
                 Button("Melodia guida on/off") { player.toggleMelody() }.keyboardShortcut("m", modifiers: [.command, .shift])
             }
         }

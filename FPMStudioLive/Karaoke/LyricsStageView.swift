@@ -256,15 +256,22 @@ final class ExternalDisplay: ObservableObject {
 
     func toggle(player: KaraokePlayer) { isOpen ? close() : open(player: player) }
 
+    /// Con la doppia consolle lo schermo esterno mostra sempre il testo della consolle in onda.
+    func toggle(console: KaraokeConsole) { isOpen ? close() : open(view: ConsoleStage(console: console), title: "FPM Studio Live – Schermo karaoke") }
+
     func open(player: KaraokePlayer) {
+        open(view: LyricsStageView(player: player, fontScale: 1.25), title: "FPM Studio Live – Schermo karaoke")
+    }
+
+    func open<V: View>(view: V, title: String) {
         let screens = NSScreen.screens
         let target = screens.count > 1 ? screens[1] : (NSScreen.main ?? screens[0])
         let w = NSWindow(contentRect: target.frame, styleMask: screens.count > 1 ? [.borderless] : [.titled, .resizable, .closable],
                          backing: .buffered, defer: false, screen: target)
-        w.title = "FPM Studio Live – Schermo karaoke"
+        w.title = title
         w.isReleasedWhenClosed = false
         w.backgroundColor = .black
-        w.contentView = NSHostingView(rootView: LyricsStageView(player: player, fontScale: 1.25))
+        w.contentView = NSHostingView(rootView: view)
         if screens.count > 1 {
             w.setFrame(target.frame, display: true)
             w.level = .normal
@@ -286,5 +293,13 @@ final class ExternalDisplay: ObservableObject {
         window?.close()
         window = nil
         isOpen = false
+    }
+}
+
+/// Testo della consolle in onda (cambia da solo con la sfumata).
+struct ConsoleStage: View {
+    @ObservedObject var console: KaraokeConsole
+    var body: some View {
+        LyricsStageView(player: console.liveDeck, fontScale: 1.25).id(console.live)
     }
 }

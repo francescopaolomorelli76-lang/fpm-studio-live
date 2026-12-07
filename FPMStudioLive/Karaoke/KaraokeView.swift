@@ -2,14 +2,16 @@ import SwiftUI
 import UniformTypeIdentifiers
 import AppKit
 
-struct KaraokeView: View {
+/// Comandi della consolle selezionata (A o B): tono, tempo, suoni, MP3, testo e accordi, schermo esterno.
+struct FocusControls: View {
     @ObservedObject var player: KaraokePlayer
     @ObservedObject var library: Library
-    @ObservedObject var mic: MicEngine
+    var side: KaraokeConsole.Side
+    @Binding var showMixer: Bool
+    @EnvironmentObject var console: KaraokeConsole
     @ObservedObject var external = ExternalDisplay.shared
     @ObservedObject var settings = AppSettings.shared
     @State private var showEditor = false
-    @State private var showMixer = true
     @State private var diagnostics: String?
     @State private var exporting: Double?
 
@@ -38,34 +40,17 @@ struct KaraokeView: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(spacing: 12) {
-                LyricsStageView(player: player)
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line, lineWidth: 1))
-                    .frame(minHeight: 180)
-                TransportPanel(player: player)
-                controls
-                HStack(alignment: .top) {
-                    Text(player.status).font(.caption).foregroundColor(Theme.soft)
-                        .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if let it = player.item {
-                        Button(action: { diagnostics = LyricsDiagnostics.report(for: it.url) }) {
-                            Label("Diagnostica testo", systemImage: "stethoscope")
-                        }.buttonStyle(NeonButtonStyle(prominent: false)).font(.caption)
-                    }
+        VStack(spacing: 8) {
+            controls
+            HStack(alignment: .top) {
+                Text("Consolle \(player.deckName): " + player.status).font(.caption).foregroundColor(Theme.soft)
+                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let it = player.item {
+                    Button(action: { diagnostics = LyricsDiagnostics.report(for: it.url) }) {
+                        Label("Diagnostica testo", systemImage: "stethoscope")
+                    }.buttonStyle(NeonButtonStyle(prominent: false)).font(.caption)
                 }
-            }
-            if showMixer {
-                ScrollView {
-                    VStack(spacing: 12) {
-                        if player.kind == .midi { MixerPanel(player: player) }
-                        MicPanel(mic: mic)
-                        SetlistPanel(player: player, library: library)
-                    }
-                }
-                .frame(width: 290)
             }
         }
         .sheet(isPresented: $showEditor) { LyricsEditorView(player: player) }
@@ -93,6 +78,8 @@ struct KaraokeView: View {
     private var controls: some View {
         Panel {
             ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 18) {
+                Text("CONSOLLE \(player.deckName)").font(.system(size: 11, weight: .heavy)).tracking(1.2)
+                    .foregroundColor(side == .a ? Theme.cyan : Theme.magenta)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("TONO").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.soft)
                     HStack {
@@ -126,7 +113,7 @@ struct KaraokeView: View {
                 Toggle("Accordi", isOn: $settings.showChords).toggleStyle(.switch)
                 Button(action: { showEditor = true }) { Label("Testo e accordi", systemImage: "text.badge.plus") }
                     .buttonStyle(NeonButtonStyle(prominent: false)).disabled(player.item == nil || settings.showLock)
-                Button(action: { external.toggle(player: player) }) {
+                Button(action: { external.toggle(console: console) }) {
                     Label(external.isOpen ? "Chiudi schermo" : "Schermo esterno", systemImage: "tv")
                 }.buttonStyle(NeonButtonStyle(prominent: external.isOpen))
                 Button(action: { withAnimation { showMixer.toggle() } }) { Image(systemName: "sidebar.right") }.buttonStyle(NeonButtonStyle(prominent: false))
