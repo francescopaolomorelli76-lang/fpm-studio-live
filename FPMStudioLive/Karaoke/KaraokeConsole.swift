@@ -160,7 +160,7 @@ final class KaraokeConsole: ObservableObject {
             let d = deck(s)
             guard d.isPlaying, d.duration > 0, d.position < d.duration - 1 else { lastPos[s] = nil; continue }
             if let (p, t) = lastPos[s], abs(d.position - p) < 0.01 {
-                if Date().timeIntervalSince(t) > 1.5 { stuck = true }
+                if Date().timeIntervalSince(t) > (d.precount ? 5 : 2.5) { stuck = true }
             } else {
                 lastPos[s] = (d.position, Date())
             }
