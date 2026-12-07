@@ -42,6 +42,9 @@ final class KaraokeConsole: ObservableObject {
     private var fadeTimer: Timer?
     private var preloaded = false
 
+    /// La console dell'app (per la diagnosi automatica).
+    static weak var current: KaraokeConsole?
+
     init(deckA: KaraokePlayer) {
         self.deckA = deckA
         self.deckB = KaraokePlayer(channel: AudioHub.shared.karaokeB, deckName: "B")
@@ -58,6 +61,7 @@ final class KaraokeConsole: ObservableObject {
         deckB.onSongEnded = { [weak self] in self?.ended(.b) }
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer!, forMode: .common)
+        KaraokeConsole.current = self
     }
 
     func deck(_ s: Side) -> KaraokePlayer { s == .a ? deckA : deckB }
