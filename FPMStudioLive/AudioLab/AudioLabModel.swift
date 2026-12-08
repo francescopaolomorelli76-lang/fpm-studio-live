@@ -117,7 +117,7 @@ final class AudioLabModel: ObservableObject {
         let p = NSOpenPanel()
         p.allowedContentTypes = [.audio, .movie, .mpeg4Movie, .audiovisualContent]
         p.message = "Scegli un brano o un video"
-        guard p.runModal() == .OK, let u = p.url else { return }
+        guard p.runModalRemembering() == .OK, let u = p.url else { return }
         open(u)
     }
 
@@ -281,7 +281,7 @@ final class AudioLabModel: ObservableObject {
         p.canChooseFiles = false
         p.canCreateDirectories = true
         p.prompt = "Scegli"
-        if p.runModal() == .OK, let u = p.url { outputFolder = u }
+        if p.runModalRemembering() == .OK, let u = p.url { outputFolder = u }
     }
 
     func export() {

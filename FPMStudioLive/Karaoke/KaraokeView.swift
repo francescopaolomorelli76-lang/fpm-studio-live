@@ -20,7 +20,7 @@ struct FocusControls: View {
         let t = (player.item?.title ?? "Base") + (player.transpose != 0 ? " (\(player.transpose > 0 ? "+" : "")\(player.transpose))" : "")
         p.nameFieldStringValue = t + ".mp3"
         p.directoryURL = AppPaths.exports
-        guard p.runModal() == .OK, let u = p.url else { return }
+        guard p.runModalRemembering() == .OK, let u = p.url else { return }
         let formats: [String: ExportFormat] = ["wav": .wav, "m4a": .m4a]
         let format: ExportFormat = formats[u.pathExtension.lowercased()] ?? .mp3
         let dest = format == .mp3 && u.pathExtension.lowercased() != "mp3" ? u.appendingPathExtension("mp3") : u

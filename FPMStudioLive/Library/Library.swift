@@ -80,7 +80,7 @@ final class Library: ObservableObject {
         p.allowsMultipleSelection = true
         p.prompt = "Aggiungi all'archivio"
         p.message = "Scegli le cartelle con basi MIDI/KAR, MP3 e video karaoke"
-        if p.runModal() == .OK {
+        if p.runModalRemembering() == .OK {
             for u in p.urls where !settings.libraryFolders.contains(u.path) { settings.libraryFolders.append(u.path) }
             rescan()
         }

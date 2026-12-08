@@ -53,7 +53,7 @@ final class TombolaMusic: NSObject, ObservableObject, AVAudioPlayerDelegate {
         p.canChooseDirectories = true
         p.allowedContentTypes = [.audio, .folder]
         p.message = "Scegli i brani o le cartelle di musica per il sottofondo"
-        guard p.runModal() == .OK else { return }
+        guard p.runModalRemembering() == .OK else { return }
         add(p.urls)
     }
 

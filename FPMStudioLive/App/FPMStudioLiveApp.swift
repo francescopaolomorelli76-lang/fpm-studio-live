@@ -28,6 +28,7 @@ struct FPMStudioLiveApp: App {
     @StateObject private var console: KaraokeConsole
 
     init() {
+        SandboxAccess.restoreAll()   // versione App Store: riapre file e cartelle scelti in precedenza
         let p = KaraokePlayer()
         _player = StateObject(wrappedValue: p)
         _console = StateObject(wrappedValue: KaraokeConsole(deckA: p))
@@ -95,7 +96,7 @@ struct FPMStudioLiveApp: App {
         let p = NSOpenPanel()
         p.allowsMultipleSelection = true
         p.allowedContentTypes = SongKind.extensions.compactMap { UTType(filenameExtension: $0) }
-        guard p.runModal() == .OK else { return }
+        guard p.runModalRemembering() == .OK else { return }
         library.addFiles(p.urls)
         if let first = p.urls.first { player.load(LibraryItem(url: first), autoplay: false) }
     }

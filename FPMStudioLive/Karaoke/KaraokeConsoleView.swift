@@ -357,7 +357,7 @@ struct RepertoirePanel: View {
         p.allowsMultipleSelection = true
         p.allowedContentTypes = SongKind.extensions.compactMap { UTType(filenameExtension: $0) }
         p.message = "Scegli i brani per \(console.repertoires[index].name)"
-        guard p.runModal() == .OK else { return }
+        guard p.runModalRemembering() == .OK else { return }
         console.add(p.urls, to: index)
     }
 }

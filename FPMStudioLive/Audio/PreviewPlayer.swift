@@ -178,6 +178,6 @@ enum DropHelper {
                 }
             }
         }
-        group.notify(queue: .main) { completion(found) }
+        group.notify(queue: .main) { SandboxAccess.remember(found); completion(found) }
     }
 }

@@ -1,125 +1,56 @@
-# Compila FPM Studio Live sui Mac di GitHub (gratis per i repository pubblici)
-# e produce "FPM-Studio-Live.zip" scaricabile da Actions → ultima esecuzione → Artifacts.
+# Compilazione di riserva su GitHub (solo a mano: con il repository privato i minuti Mac sono pochi).
+# La compilazione principale è su Codemagic (codemagic.yaml). Stessi script in tools/ci.
 name: Build app Mac
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 jobs:
   build:
-    # Mac Intel di GitHub: di solito meno affollati. L'app resta universale (Apple Silicon + Intel).
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - name: Chiave di attivazione (dal segreto del repository, mai nel codice)
+      - name: Codice di attivazione
         env:
           FPM_ACTIVATION_SECRET: ${{ secrets.FPM_ACTIVATION_SECRET }}
-          # Codice all'apertura: "si" = richiesto, "no" = disattivato (momentaneamente). Il segreto resta salvato.
           ATTIVAZIONE: "no"
-        run: |
-          if [ "$ATTIVAZIONE" = "si" ] && [ -n "$FPM_ACTIVATION_SECRET" ]; then
-            python3 - <<'PY'
-          import os
-          key = os.environ["FPM_ACTIVATION_SECRET"].strip().replace(" ", "").upper().encode()
-          mask = b"FPM-Studio-Live-2026"
-          masked = ", ".join(str(b ^ mask[i % len(mask)]) for i, b in enumerate(key))
-          src = open("FPMStudioLive/Core/LicenseSecret.swift").read()
-          src = src.replace("static let masked: [UInt8] = []", "static let masked: [UInt8] = [" + masked + "]")
-          open("FPMStudioLive/Core/LicenseSecret.swift", "w").write(src)
-          print("Attivazione richiesta in questa versione")
-          PY
-          else
-            echo "Attivazione disattivata (ATTIVAZIONE=$ATTIVAZIONE) o segreto assente: versione senza codice"
-          fi
+        run: bash tools/ci/01-attivazione.sh
       - name: Compila (universale Intel + Apple Silicon)
-        run: |
-          xcodebuild -project FPMStudioLive.xcodeproj -scheme FPMStudioLive -configuration Release \
-            -derivedDataPath build ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build
-      - name: LAME nativo per MP3 velocissimi (libreria LGPL separata, universale)
+        run: bash tools/ci/02-compila.sh
+      - name: LAME nativo
         continue-on-error: true
-        run: |
-          set -e
-          curl -fsSL -o lame.tar.gz https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
-          for a in arm64 x86_64; do
-            rm -rf lame-src && mkdir lame-src && tar xzf lame.tar.gz -C lame-src --strip-components 1
-            sed -i '' '/lame_init_old/d' lame-src/include/libmp3lame.sym
-            host=$([ $a = arm64 ] && echo aarch64-apple-darwin || echo x86_64-apple-darwin)
-            (cd lame-src && ./configure --host=$host --disable-frontend --disable-static --enable-shared \
-               CC="clang -arch $a" CFLAGS="-O3 -mmacosx-version-min=12.0" LDFLAGS="-mmacosx-version-min=12.0" > /dev/null \
-               && make -j4 > /dev/null)
-            cp lame-src/libmp3lame/.libs/libmp3lame.0.dylib libmp3lame-$a.dylib
-          done
-          lipo -create libmp3lame-arm64.dylib libmp3lame-x86_64.dylib -output libmp3lame.dylib
-          install_name_tool -id @rpath/libmp3lame.dylib libmp3lame.dylib
-          APP="build/Build/Products/Release/FPM Studio Live.app"
-          mkdir -p "$APP/Contents/Frameworks"
-          cp libmp3lame.dylib "$APP/Contents/Frameworks/"
-          codesign --force -s - "$APP/Contents/Frameworks/libmp3lame.dylib"
-          codesign --force -s - --entitlements FPMStudioLive/Resources/FPMStudioLive.entitlements "$APP"
-          lipo -info "$APP/Contents/Frameworks/libmp3lame.dylib"
-          echo "LAME nativo incluso"
+        run: bash tools/ci/03-lame.sh
       - name: Diagnosi audio delle consolle karaoke
         continue-on-error: true
-        run: |
-          APP="build/Build/Products/Release/FPM Studio Live.app/Contents/MacOS/FPM Studio Live"
-          FPM_DIAGNOSI_AUDIO=1 "$APP" > diagnosi.txt 2>&1 &
-          PID=$!
-          for i in $(seq 1 120); do kill -0 $PID 2>/dev/null || break; sleep 1; done
-          kill $PID 2>/dev/null || true
-          grep "DIAGNOSI" diagnosi.txt || tail -40 diagnosi.txt
-      - name: Firma Developer ID e notarizzazione Apple (se ci sono le chiavi)
+        run: bash tools/ci/04-diagnosi.sh
+      - name: Firma Developer ID e notarizzazione (se ci sono le chiavi)
         continue-on-error: true
         env:
-          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
-          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          if [ -z "$CERT_P12" ]; then echo "Nessun certificato Developer ID: l'app resta firmata solo localmente"; exit 0; fi
-          set -e
-          KC="$RUNNER_TEMP/fpm.keychain-db"; KP=$(uuidgen)
-          security create-keychain -p "$KP" "$KC"
-          security set-keychain-settings -lut 21600 "$KC"
-          security unlock-keychain -p "$KP" "$KC"
-          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
-          rm -f "$RUNNER_TEMP/cert.p12"
-          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
-          ID=$(security find-identity -v -p codesigning "$KC" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
-          if [ -z "$ID" ]; then echo "::error::Nel .p12 non c'è un certificato 'Developer ID Application'"; exit 1; fi
-          echo "Firmo con: $ID"
-          APP="build/Build/Products/Release/FPM Studio Live.app"
-          if [ -d "$APP/Contents/Frameworks" ]; then
-            find "$APP/Contents/Frameworks" -name "*.dylib" -exec codesign --force --timestamp --options runtime -s "$ID" {} \;
-          fi
-          codesign --force --timestamp --options runtime --entitlements tools/DeveloperID.entitlements -s "$ID" "$APP"
-          codesign --verify --deep --strict --verbose=2 "$APP"
-          if [ -z "$ASC_KEY_P8" ]; then echo "::warning::Manca la chiave App Store Connect: app firmata ma NON notarizzata"; exit 0; fi
-          case "$ASC_KEY_P8" in
-            -----BEGIN*) printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/key.p8" ;;
-            *) echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/key.p8" ;;
-          esac
-          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
-          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/key.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait --timeout 30m --output-format json > "$RUNNER_TEMP/notary.json" || true
-          cat "$RUNNER_TEMP/notary.json"
-          if ! grep -q '"status" *: *"Accepted"' "$RUNNER_TEMP/notary.json"; then
-            SUB=$(sed -E 's/.*"id" *: *"([^"]+)".*/\1/' "$RUNNER_TEMP/notary.json" | head -1)
-            [ -n "$SUB" ] && xcrun notarytool log "$SUB" --key "$RUNNER_TEMP/key.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" || true
-            rm -f "$RUNNER_TEMP/key.p8"
-            echo "::error::Notarizzazione non accettata da Apple"; exit 1
-          fi
-          rm -f "$RUNNER_TEMP/key.p8"
-          xcrun stapler staple "$APP"
-          spctl -a -vv "$APP"
-          echo "APP FIRMATA E NOTARIZZATA"
+        run: bash tools/ci/05-firma-notarizza.sh
       - name: Impacchetta
-        run: |
-          cd "build/Build/Products/Release"
-          ditto -c -k --keepParent "FPM Studio Live.app" "$GITHUB_WORKSPACE/FPM-Studio-Live.zip"
+        run: bash tools/ci/06-impacchetta.sh
       - uses: actions/upload-artifact@v4
         with:
           name: FPM-Studio-Live
           path: FPM-Studio-Live.zip
+
+  verifica-appstore:
+    # Prova della versione App Store: sandbox attiva (firma locale) e consolle karaoke che suonano.
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila con APPSTORE e sandbox
+        run: |
+          xcodebuild -project FPMStudioLive.xcodeproj -scheme FPMStudioLive -configuration Release \
+            -derivedDataPath build ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build
+          bash tools/ci/03-lame.sh || true
+          APP="build/Build/Products/Release/FPM Studio Live.app"
+          codesign --force -s - --entitlements tools/AppStore.entitlements "$APP"
+          codesign -d --entitlements :- "$APP" | grep -o "app-sandbox" | head -1
+      - name: Diagnosi audio nella sandbox
+        run: bash tools/ci/04-diagnosi.sh

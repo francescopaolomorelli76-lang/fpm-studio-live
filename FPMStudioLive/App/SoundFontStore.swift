@@ -361,7 +361,7 @@ struct SoundPickerMenu: View {
         p.allowsMultipleSelection = true
         p.allowedFileTypes = ["sf2", "dls", "zip", "sf3"]
         p.message = "Scegli uno o più SoundFont (.sf2) o archivi .zip scaricati"
-        if p.runModal() == .OK, let first = store.importFiles(p.urls).installed.first { use(first.path) }
+        if p.runModalRemembering() == .OK, let first = store.importFiles(p.urls).installed.first { use(first.path) }
     }
 
     private func askURL() {
@@ -380,6 +380,6 @@ struct SoundPickerMenu: View {
     private func chooseFile() {
         let p = NSOpenPanel()
         p.allowedFileTypes = ["sf2", "dls"]
-        if p.runModal() == .OK, let u = p.url { use(u.path) }
+        if p.runModalRemembering() == .OK, let u = p.url { use(u.path) }
     }
 }

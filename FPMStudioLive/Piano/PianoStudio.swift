@@ -184,7 +184,7 @@ final class PianoStudioModel: ObservableObject {
     func chooseFile() {
         let p = NSOpenPanel()
         p.allowedContentTypes = SongKind.extensions.filter { !["mp4", "mov", "m4v"].contains($0) }.compactMap { UTType(filenameExtension: $0) }
-        if p.runModal() == .OK, let u = p.url { open(u) }
+        if p.runModalRemembering() == .OK, let u = p.url { open(u) }
     }
 
     func generate() -> MIDIFile? {
@@ -286,7 +286,7 @@ final class PianoStudioModel: ObservableObject {
         if format == .mid {
             let p = NSSavePanel()
             p.nameFieldStringValue = base + ".mid"
-            guard p.runModal() == .OK, let u = p.url else { return }
+            guard p.runModalRemembering() == .OK, let u = p.url else { return }
             let data = PianoArranger(midi: midi!, regions: regions, sections: sections, options: options, bassChannels: analysis?.bassChannels ?? [], melodyChannel: melodyChannel).arrange()
             do { try data.write(to: u); status = "MIDI salvato: \(u.lastPathComponent)" } catch { status = error.localizedDescription }
             return
@@ -295,7 +295,7 @@ final class PianoStudioModel: ObservableObject {
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
         p.prompt = "Esporta qui"
         p.directoryURL = AppPaths.exports
-        guard p.runModal() == .OK, let dir = p.url else { return }
+        guard p.runModalRemembering() == .OK, let dir = p.url else { return }
         let chosen = sections.filter { selected.contains($0.id) }
         let scope = self.scope, format = self.format, mastering = self.mastering
         var settings = OfflineRenderer.Settings()

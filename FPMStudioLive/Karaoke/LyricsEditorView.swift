@@ -231,7 +231,7 @@ struct LyricsEditorView: View {
     private func importText() {
         let p = NSOpenPanel()
         p.allowedContentTypes = [UTType(filenameExtension: "lrc") ?? .plainText, .plainText, .text]
-        guard p.runModal() == .OK, let u = p.url, let s = try? String(contentsOf: u) else { return }
+        guard p.runModalRemembering() == .OK, let u = p.url, let s = try? String(contentsOf: u) else { return }
         if u.pathExtension.lowercased() == "lrc" {
             player.lyrics = KaraokeLyrics.fromLRC(s)
             text = player.lyrics.editorText(notation: settings.notation)
@@ -245,7 +245,7 @@ struct LyricsEditorView: View {
     private func exportLRC() {
         let p = NSSavePanel()
         p.nameFieldStringValue = (player.item?.title ?? "testo") + ".lrc"
-        guard p.runModal() == .OK, let u = p.url else { return }
+        guard p.runModalRemembering() == .OK, let u = p.url else { return }
         try? player.lyrics.lrc().write(to: u, atomically: true, encoding: .utf8)
         message = "Esportato \(u.lastPathComponent)"
     }

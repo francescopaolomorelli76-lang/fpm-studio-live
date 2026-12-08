@@ -260,7 +260,7 @@ final class TombolaGame: ObservableObject {
         let p = NSOpenPanel()
         p.allowedContentTypes = [.image]
         p.message = "Scegli il logo del locale"
-        guard p.runModal() == .OK, let u = p.url, let img = NSImage(contentsOf: u),
+        guard p.runModalRemembering() == .OK, let u = p.url, let img = NSImage(contentsOf: u),
               let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
               let png = rep.representation(using: .png, properties: [:]) else { return }
         try? png.write(to: logoFile)
@@ -285,7 +285,7 @@ final class TombolaGame: ObservableObject {
         let p = NSOpenPanel()
         p.allowedContentTypes = [.image]
         p.message = "Scegli l'immagine di sfondo (foto del locale, logo grande, tema natalizio…)"
-        guard p.runModal() == .OK, let u = p.url, let img = NSImage(contentsOf: u) else { return }
+        guard p.runModalRemembering() == .OK, let u = p.url, let img = NSImage(contentsOf: u) else { return }
         // Ridotta a 1920 px e salvata in JPEG: leggera anche su schermi grandi.
         let maxSide: CGFloat = 1920
         let sz = img.size

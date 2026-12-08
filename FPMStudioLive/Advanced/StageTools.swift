@@ -137,7 +137,7 @@ struct LeggioView: View {
     private func choose() {
         let p = NSOpenPanel()
         p.allowedContentTypes = [.pdf, .plainText, .rtf]
-        if p.runModal() == .OK, let u = p.url {
+        if p.runModalRemembering() == .OK, let u = p.url {
             player.documentURL = u
             player.pdfPage = 1
             player.saveSidecar()

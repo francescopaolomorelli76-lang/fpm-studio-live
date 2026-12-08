@@ -1,0 +1,70 @@
+# FPM Studio Live su Codemagic (Mac M2).
+#  - "testflight": versione Mac App Store (sandbox) inviata ad App Store Connect → TestFlight (tester interni).
+#  - "mac-developer-id": versione da distribuire fuori dallo Store, firmata Developer ID e notarizzata.
+# I segreti stanno SOLO nelle "Environment variables" (gruppi) di Codemagic, mai nel codice.
+workflows:
+  testflight:
+    name: TestFlight (Mac App Store)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      xcode: latest
+      groups:
+        - fpm_appstore   # APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_PRIVATE_KEY, CERTIFICATE_PRIVATE_KEY
+      vars:
+        BUNDLE_ID: it.fpm.studiolive
+    triggering:
+      events: []         # si avvia a mano da Codemagic ("Start new build")
+    scripts:
+      - name: Portachiavi temporaneo
+        script: keychain initialize
+      - name: Certificato Apple Distribution e profilo Mac App Store
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform MAC_OS --type MAC_APP_STORE --create
+      - name: Certificato Mac Installer Distribution
+        script: |
+          D="$HOME/Library/MobileDevice/Certificates"; mkdir -p "$D"
+          PRIMA=$(ls "$D" | wc -l)
+          app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --save || true
+          if [ "$(ls "$D" | wc -l)" -eq "$PRIMA" ]; then
+            echo "Nessun certificato installer utilizzabile: ne creo uno"
+            app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --save
+          fi
+      - name: Certificati nel portachiavi
+        script: keychain add-certificates
+      - name: Compila, firma e crea il pacchetto
+        script: |
+          # BUILD_NUMBER lo fornisce Codemagic (cresce a ogni build): ogni invio a TestFlight ha un numero nuovo.
+          echo "Numero build: $BUILD_NUMBER"
+          bash tools/ci/appstore.sh
+      - name: Invio ad App Store Connect (TestFlight)
+        script: |
+          app-store-connect publish --path dist/FPM-Studio-Live.pkg
+    artifacts:
+      - dist/*.pkg
+
+  mac-developer-id:
+    name: Mac firmato Developer ID (fuori Store)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      xcode: latest
+      groups:
+        - fpm_developer_id   # MACOS_CERT_P12, MACOS_CERT_PASSWORD, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
+      vars:
+        ATTIVAZIONE: "no"
+    triggering:
+      events: []
+    scripts:
+      - name: Codice di attivazione
+        script: bash tools/ci/01-attivazione.sh
+      - name: Compila
+        script: bash tools/ci/02-compila.sh
+      - name: LAME nativo
+        script: bash tools/ci/03-lame.sh || true
+      - name: Firma e notarizzazione
+        script: bash tools/ci/05-firma-notarizza.sh
+      - name: Impacchetta
+        script: bash tools/ci/06-impacchetta.sh
+    artifacts:
+      - FPM-Studio-Live.zip

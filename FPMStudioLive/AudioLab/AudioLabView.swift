@@ -40,8 +40,21 @@ struct AudioLabView: View {
 
     // MARK: Sorgente
 
+    #if APPSTORE
+    static let panelTitle = "Audio Lab · da file a MP3, WAV e tutti i formati"
+    #else
+    static let panelTitle = "Audio Lab · da link o file a MP3, WAV e tutti i formati"
+    #endif
+
     private var sourcePanel: some View {
-        Panel(title: "Audio Lab · da link o file a MP3, WAV e tutti i formati", icon: "waveform") {
+        Panel(title: Self.panelTitle, icon: "waveform") {
+            #if APPSTORE
+            HStack(spacing: 8) {
+                Button(action: { model.openFile() }) { Label("Apri file…", systemImage: "folder") }
+                    .buttonStyle(NeonButtonStyle()).disabled(model.busy)
+                Text("Oppure trascina qui un brano o un video").font(.system(size: 11)).foregroundColor(Theme.soft)
+            }
+            #else
             HStack(spacing: 8) {
                 TextField("Incolla il link di YouTube (o di un altro sito supportato)", text: $model.link)
                     .textFieldStyle(.roundedBorder).onSubmit { model.downloadLink() }
@@ -67,6 +80,7 @@ struct AudioLabView: View {
                      AudioLabFormat.allCases.filter { model.formats.contains($0) }.map { $0.label }.joined(separator: ", ")))
                     .font(.system(size: 11))
             }
+            #endif
             if model.busy || !model.status.isEmpty {
                 HStack(spacing: 8) {
                     if model.busy { ProgressView(value: model.progress).frame(maxWidth: 220) }
@@ -77,8 +91,10 @@ struct AudioLabView: View {
             if model.hasSource {
                 Text("🎵 \(model.title) · \(formatTime(model.duration))").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.gradient)
             }
+            #if !APPSTORE
             Text("Scarica solo brani tuoi, con licenza libera o di cui hai i diritti: i Termini di YouTube non permettono di scaricare i contenuti di altri senza autorizzazione.")
                 .font(.system(size: 10)).foregroundColor(Theme.soft)
+            #endif
         }
     }
 

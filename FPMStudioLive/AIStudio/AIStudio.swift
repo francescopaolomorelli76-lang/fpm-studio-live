@@ -229,7 +229,7 @@ final class AIStudioModel: ObservableObject {
     func chooseReference() {
         let p = NSOpenPanel()
         p.allowedContentTypes = ["mid", "midi", "kar", "mp3", "m4a", "wav", "aif", "aiff"].compactMap { UTType(filenameExtension: $0) }
-        if p.runModal() == .OK, let u = p.url { setReference(u) }
+        if p.runModalRemembering() == .OK, let u = p.url { setReference(u) }
     }
 
     func setReference(_ url: URL) {

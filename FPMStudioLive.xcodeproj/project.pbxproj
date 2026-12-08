@@ -43,6 +43,7 @@
 		70EA68AE2EF73406DFF4C18F /* MIDIFile.swift */ = {isa = PBXBuildFile; fileRef = 9C8CC3753B3D54BF89B4EF84; };
 		079FB16B8F0343D8CED60F9F /* MIDIWriter.swift */ = {isa = PBXBuildFile; fileRef = 4E8C0B0F57E93C50864F5650; };
 		BF510B445E2793ACDA7FAD1F /* PianoArranger.swift */ = {isa = PBXBuildFile; fileRef = A4BE38F1B29E4C2C0E193EBD; };
+		68F74B2B57692E5EBE11C13C /* SandboxAccess.swift */ = {isa = PBXBuildFile; fileRef = 2129C03553983BBDA4CD572A; };
 		1E7B8A3E7E75C1AC1B6C51A0 /* Smorfia.swift */ = {isa = PBXBuildFile; fileRef = 07D84AA1366F6C52B82513AE; };
 		20346EBEEA040F31B5455B01 /* SongGenerator.swift */ = {isa = PBXBuildFile; fileRef = 441AB21DAB3279DA563F7A30; };
 		FB36361C06063B35477BD57F /* SongStructure.swift */ = {isa = PBXBuildFile; fileRef = D2D0517CAA37A3AA185ECA6F; };
@@ -432,6 +433,7 @@
 		9C8CC3753B3D54BF89B4EF84 /* MIDIFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MIDIFile.swift"; sourceTree = "<group>"; };
 		4E8C0B0F57E93C50864F5650 /* MIDIWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MIDIWriter.swift"; sourceTree = "<group>"; };
 		A4BE38F1B29E4C2C0E193EBD /* PianoArranger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PianoArranger.swift"; sourceTree = "<group>"; };
+		2129C03553983BBDA4CD572A /* SandboxAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SandboxAccess.swift"; sourceTree = "<group>"; };
 		07D84AA1366F6C52B82513AE /* Smorfia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Smorfia.swift"; sourceTree = "<group>"; };
 		441AB21DAB3279DA563F7A30 /* SongGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SongGenerator.swift"; sourceTree = "<group>"; };
 		D2D0517CAA37A3AA185ECA6F /* SongStructure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SongStructure.swift"; sourceTree = "<group>"; };
@@ -860,6 +862,7 @@
 				9C8CC3753B3D54BF89B4EF84,
 				4E8C0B0F57E93C50864F5650,
 				A4BE38F1B29E4C2C0E193EBD,
+				2129C03553983BBDA4CD572A,
 				07D84AA1366F6C52B82513AE,
 				441AB21DAB3279DA563F7A30,
 				D2D0517CAA37A3AA185ECA6F,
@@ -1621,6 +1624,7 @@
 				70EA68AE2EF73406DFF4C18F,
 				079FB16B8F0343D8CED60F9F,
 				BF510B445E2793ACDA7FAD1F,
+				68F74B2B57692E5EBE11C13C,
 				1E7B8A3E7E75C1AC1B6C51A0,
 				20346EBEEA040F31B5455B01,
 				FB36361C06063B35477BD57F,

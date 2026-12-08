@@ -234,7 +234,7 @@ struct SettingsView: View {
                         }
                         Button("Importa .sf2 / .zip…") {
                             let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.allowedFileTypes = ["sf2", "dls", "zip", "sf3"]
-                            if p.runModal() == .OK, let u = sfStore.importFiles(p.urls).installed.first { settings.soundFontPath = u.path; player.reloadSoundFont() }
+                            if p.runModalRemembering() == .OK, let u = sfStore.importFiles(p.urls).installed.first { settings.soundFontPath = u.path; player.reloadSoundFont() }
                         }
                     }
                 }
@@ -314,7 +314,7 @@ struct SettingsView: View {
         let p = NSOpenPanel()
         p.allowedContentTypes = ["sf2", "sf3", "dls"].compactMap { UTType(filenameExtension: $0) }
         p.message = "Scegli il SoundFont (per esempio quello scaricato con Win Live)"
-        if p.runModal() == .OK, let u = p.url {
+        if p.runModalRemembering() == .OK, let u = p.url {
             settings.soundFontPath = u.path
             player.reloadSoundFont()
         }

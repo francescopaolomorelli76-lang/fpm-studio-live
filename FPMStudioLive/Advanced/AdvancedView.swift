@@ -267,7 +267,7 @@ struct SamplerPanel: View {
     private func choose(_ id: Int) {
         let p = NSOpenPanel()
         p.allowedContentTypes = [.audio]
-        if p.runModal() == .OK, let u = p.url { sampler.assign(u, to: id) }
+        if p.runModalRemembering() == .OK, let u = p.url { sampler.assign(u, to: id) }
     }
 }
 
@@ -280,7 +280,7 @@ struct MultitrackPanel: View {
             HStack {
                 Button("Apri cartella stem…") {
                     let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false
-                    if p.runModal() == .OK, let u = p.url { mt.loadFolder(u) }
+                    if p.runModalRemembering() == .OK, let u = p.url { mt.loadFolder(u) }
                 }.buttonStyle(NeonButtonStyle())
                 Text(mt.title).font(.system(size: 14, weight: .bold))
                 Spacer()
@@ -331,7 +331,7 @@ struct MedleyPanel: View {
             HStack {
                 Button("+ Aggiungi brano (\(medley.items.count)/\(MedleyCreator.maxItems))") {
                     let p = NSOpenPanel(); p.allowedContentTypes = [.audio]; p.allowsMultipleSelection = true
-                    if p.runModal() == .OK { p.urls.forEach { medley.add($0) } }
+                    if p.runModalRemembering() == .OK { p.urls.forEach { medley.add($0) } }
                 }.buttonStyle(NeonButtonStyle()).disabled(medley.items.count >= MedleyCreator.maxItems)
                 Spacer()
                 Text("Durata totale \(formatTime(medley.totalDuration))").font(.system(size: 13, weight: .bold))
@@ -368,7 +368,7 @@ struct MedleyPanel: View {
                 Text(medley.status).font(.caption).foregroundColor(Theme.cyan)
                 Button("Esporta medley") {
                     let p = NSSavePanel(); p.nameFieldStringValue = "Medley." + format.rawValue
-                    if p.runModal() == .OK, let u = p.url { medley.export(to: u, format: format) }
+                    if p.runModalRemembering() == .OK, let u = p.url { medley.export(to: u, format: format) }
                 }.buttonStyle(NeonButtonStyle()).disabled(medley.items.isEmpty || medley.busy)
             }
         }
@@ -436,7 +436,7 @@ struct BackgroundPanel: View {
                         Spacer()
                         Button("Aggiungi…") {
                             let p = NSOpenPanel(); p.allowedContentTypes = [.audio]; p.allowsMultipleSelection = true
-                            if p.runModal() == .OK { bg.playlist += p.urls }
+                            if p.runModalRemembering() == .OK { bg.playlist += p.urls }
                         }.buttonStyle(NeonButtonStyle(prominent: false))
                         Button("Svuota") { bg.playlist.removeAll() }.buttonStyle(NeonButtonStyle(prominent: false))
                     }
@@ -473,7 +473,7 @@ struct BackgroundPanel: View {
 
     private func chooseFolder() {
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false
-        if p.runModal() == .OK, let u = p.url { folder = u; UserDefaults.standard.set(u.path, forKey: "bgFolder"); loadFolder() }
+        if p.runModalRemembering() == .OK, let u = p.url { folder = u; UserDefaults.standard.set(u.path, forKey: "bgFolder"); loadFolder() }
     }
 
     private func loadFolder() {
