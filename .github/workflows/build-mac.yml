@@ -68,6 +68,53 @@ jobs:
           for i in $(seq 1 120); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           kill $PID 2>/dev/null || true
           grep "DIAGNOSI" diagnosi.txt || tail -40 diagnosi.txt
+      - name: Firma Developer ID e notarizzazione Apple (se ci sono le chiavi)
+        continue-on-error: true
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$CERT_P12" ]; then echo "Nessun certificato Developer ID: l'app resta firmata solo localmente"; exit 0; fi
+          set -e
+          KC="$RUNNER_TEMP/fpm.keychain-db"; KP=$(uuidgen)
+          security create-keychain -p "$KP" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KP" "$KC"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/null
+          ID=$(security find-identity -v -p codesigning "$KC" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
+          if [ -z "$ID" ]; then echo "::error::Nel .p12 non c'è un certificato 'Developer ID Application'"; exit 1; fi
+          echo "Firmo con: $ID"
+          APP="build/Build/Products/Release/FPM Studio Live.app"
+          if [ -d "$APP/Contents/Frameworks" ]; then
+            find "$APP/Contents/Frameworks" -name "*.dylib" -exec codesign --force --timestamp --options runtime -s "$ID" {} \;
+          fi
+          codesign --force --timestamp --options runtime --entitlements tools/DeveloperID.entitlements -s "$ID" "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          if [ -z "$ASC_KEY_P8" ]; then echo "::warning::Manca la chiave App Store Connect: app firmata ma NON notarizzata"; exit 0; fi
+          case "$ASC_KEY_P8" in
+            -----BEGIN*) printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/key.p8" ;;
+            *) echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/key.p8" ;;
+          esac
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/key.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait --timeout 30m --output-format json > "$RUNNER_TEMP/notary.json" || true
+          cat "$RUNNER_TEMP/notary.json"
+          if ! grep -q '"status" *: *"Accepted"' "$RUNNER_TEMP/notary.json"; then
+            SUB=$(sed -E 's/.*"id" *: *"([^"]+)".*/\1/' "$RUNNER_TEMP/notary.json" | head -1)
+            [ -n "$SUB" ] && xcrun notarytool log "$SUB" --key "$RUNNER_TEMP/key.p8" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" || true
+            rm -f "$RUNNER_TEMP/key.p8"
+            echo "::error::Notarizzazione non accettata da Apple"; exit 1
+          fi
+          rm -f "$RUNNER_TEMP/key.p8"
+          xcrun stapler staple "$APP"
+          spctl -a -vv "$APP"
+          echo "APP FIRMATA E NOTARIZZATA"
       - name: Impacchetta
         run: |
           cd "build/Build/Products/Release"

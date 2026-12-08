@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Microfono (karaoke, registrazione) -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<!-- Codificatore MP3 in JavaScript (riserva se manca LAME nativo) -->
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<!-- Strumenti Audio Unit di altri produttori (es. Roland Sound Canvas VA) -->
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+</dict>
+</plist>
