@@ -6,6 +6,10 @@ cd "$(dirname "$0")/../.."
 CERT_P12="${MACOS_CERT_P12:-$CERT_P12}"
 CERT_PASSWORD="${MACOS_CERT_PASSWORD:-$CERT_PASSWORD}"
 TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+# Stessa chiave App Store Connect anche con i nomi usati da Codemagic.
+ASC_KEY_ID="${ASC_KEY_ID:-$APP_STORE_CONNECT_KEY_IDENTIFIER}"
+ASC_ISSUER_ID="${ASC_ISSUER_ID:-$APP_STORE_CONNECT_ISSUER_ID}"
+ASC_KEY_P8="${ASC_KEY_P8:-$APP_STORE_CONNECT_PRIVATE_KEY}"
 if [ -z "$CERT_P12" ]; then echo "Nessun certificato Developer ID: l'app resta firmata solo localmente"; exit 0; fi
 set -e
 KC="$TMP/fpm.keychain-db"; KP=$(uuidgen)

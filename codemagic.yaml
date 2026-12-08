@@ -11,7 +11,7 @@ workflows:
     environment:
       xcode: latest
       groups:
-        - fpm_appstore   # APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_PRIVATE_KEY, CERTIFICATE_PRIVATE_KEY
+        - fpm_apple   # APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_PRIVATE_KEY, CERTIFICATE_PRIVATE_KEY
       vars:
         BUNDLE_ID: it.fpm.studiolive
     triggering:
@@ -51,7 +51,7 @@ workflows:
     environment:
       xcode: latest
       groups:
-        - fpm_developer_id   # MACOS_CERT_P12, MACOS_CERT_PASSWORD, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
+        - fpm_apple   # MACOS_CERT_P12, MACOS_CERT_PASSWORD + chiave App Store Connect (APP_STORE_CONNECT_*)
       vars:
         ATTIVAZIONE: "no"
     triggering:
