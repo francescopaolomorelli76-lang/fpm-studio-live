@@ -1,6 +1,7 @@
 # FPM Studio Live su Codemagic (Mac M2).
+#  - "dmg" (PRINCIPALE): FPM-Studio-Live-<versione>.dmg firmato Developer ID e notarizzato da Apple,
+#    da distribuire fuori dallo Store (si apre con doppio clic, senza avvisi).
 #  - "testflight": versione Mac App Store (sandbox) inviata ad App Store Connect → TestFlight (tester interni).
-#  - "mac-developer-id": versione da distribuire fuori dallo Store, firmata Developer ID e notarizzata.
 # I segreti stanno SOLO nelle "Environment variables" (gruppi) di Codemagic, mai nel codice.
 workflows:
   testflight:
@@ -43,8 +44,8 @@ workflows:
     artifacts:
       - dist/*.pkg
 
-  mac-developer-id:
-    name: Mac firmato Developer ID (fuori Store)
+  dmg:
+    name: DMG firmato e notarizzato (principale)
     instance_type: mac_mini_m2
     max_build_duration: 90
     environment:
@@ -58,13 +59,13 @@ workflows:
     scripts:
       - name: Codice di attivazione
         script: bash tools/ci/01-attivazione.sh
-      - name: Compila
+      - name: Compila (universale Intel + Apple Silicon)
         script: bash tools/ci/02-compila.sh
       - name: LAME nativo
         script: bash tools/ci/03-lame.sh || true
-      - name: Firma e notarizzazione
+      - name: Firma e notarizzazione dell'app
         script: bash tools/ci/05-firma-notarizza.sh
-      - name: Impacchetta
-        script: bash tools/ci/06-impacchetta.sh
+      - name: DMG firmato e notarizzato
+        script: bash tools/ci/07-dmg.sh
     artifacts:
-      - FPM-Studio-Live.zip
+      - dist/*.dmg
