@@ -8,12 +8,47 @@ APP="build/Build/Products/Release/FPM Music Live.app"
 VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist" 2>/dev/null || echo "1.0")
 TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 STAGE="$TMP/dmg-stage"
-rm -rf "$STAGE" && mkdir -p "$STAGE" dist
+rm -rf "$STAGE" && mkdir -p "$STAGE/.background" dist
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applicazioni"
+# Sfondo nitido anche sugli schermi Retina (1x + 2x in un unico TIFF).
+tiffutil -cathidpicheck tools/dmg/sfondo.png tools/dmg/sfondo@2x.png -out "$STAGE/.background/sfondo.tiff" 2>/dev/null \
+  || cp tools/dmg/sfondo.png "$STAGE/.background/sfondo.tiff"
 DMG="dist/FPM-Music-Live-$VER.dmg"
-rm -f "$DMG"
-hdiutil create -volname "FPM Music Live $VER" -srcfolder "$STAGE" -ov -format UDZO -fs HFS+ "$DMG"
+VOL="FPM Music Live"
+RW="$TMP/fpm-rw.dmg"
+rm -f "$DMG" "$RW"
+hdiutil create -volname "$VOL" -srcfolder "$STAGE" -ov -format UDRW -fs HFS+ "$RW"
+DEV=$(hdiutil attach -readwrite -noverify -noautoopen "$RW" | grep -E '^/dev/' | head -1 | awk '{print $1}')
+sleep 2
+# Finestra del disco: sfondo, icone grandi, app a sinistra e Applicazioni a destra.
+osascript <<OSA || echo "ATTENZIONE: impaginazione della finestra non riuscita (il DMG resta valido)"
+tell application "Finder"
+  tell disk "$VOL"
+    open
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set the bounds of container window to {200, 120, 860, 562}
+    set opts to the icon view options of container window
+    set arrangement of opts to not arranged
+    set icon size of opts to 104
+    set text size of opts to 13
+    set background picture of opts to file ".background:sfondo.tiff"
+    set position of item "FPM Music Live.app" of container window to {165, 285}
+    set position of item "Applicazioni" of container window to {495, 285}
+    update without registering applications
+    delay 2
+    close
+  end tell
+end tell
+OSA
+# Icona del disco = icona dell'app.
+cp "$APP/Contents/Resources/AppIcon.icns" "/Volumes/$VOL/.VolumeIcon.icns" 2>/dev/null && SetFile -a C "/Volumes/$VOL" 2>/dev/null || true
+sync
+hdiutil detach "$DEV" -quiet || hdiutil detach "$DEV" -force -quiet
+hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG"
+rm -f "$RW"
 
 ID=$(security find-identity -v -p codesigning | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
 if [ -z "$ID" ]; then echo "DMG creato senza firma Developer ID: $DMG"; ls -la dist; exit 0; fi
