@@ -73,7 +73,7 @@ for rel, kind in files:
 w("/* End PBXBuildFile section */\n")
 
 w("\n/* Begin PBXFileReference section */\n")
-w(f"\t\t{app_ref} /* FPM Studio Live.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = \"FPM Studio Live.app\"; sourceTree = BUILT_PRODUCTS_DIR; }};\n")
+w(f"\t\t{app_ref} /* FPM Music Live.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = \"FPM Music Live.app\"; sourceTree = BUILT_PRODUCTS_DIR; }};\n")
 for rel, kind in files:
     name = os.path.basename(rel)
     w(f"\t\t{uid('file', rel)} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {ftype[kind]}; path = \"{name}\"; sourceTree = \"<group>\"; }};\n")
@@ -133,7 +133,7 @@ tgt = {
     "CODE_SIGN_IDENTITY": "\"-\"", "CODE_SIGN_STYLE": "Manual", "DEVELOPMENT_TEAM": "\"\"", "COMBINE_HIDPI_IMAGES": "YES",
     "CURRENT_PROJECT_VERSION": "1", "MARKETING_VERSION": "1.0", "ENABLE_HARDENED_RUNTIME": "NO", "ENABLE_APP_SANDBOX": "NO",
     "INFOPLIST_FILE": f"{SRC}/Resources/Info.plist", "LD_RUNPATH_SEARCH_PATHS": "\"$(inherited) @executable_path/../Frameworks\"",
-    "MACOSX_DEPLOYMENT_TARGET": DEPLOY, "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID, "PRODUCT_NAME": "\"FPM Studio Live\"",
+    "MACOSX_DEPLOYMENT_TARGET": DEPLOY, "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID, "PRODUCT_NAME": "\"FPM Music Live\"",
     "SWIFT_VERSION": "5.0", "ARCHS": "\"$(ARCHS_STANDARD)\"",
 }
 
@@ -159,7 +159,7 @@ with open(os.path.join(proj_dir, "project.pbxproj"), "w") as f:
 # Schema condiviso: Product > Archive/Run usano Release universale (Intel + Apple Silicon).
 scheme_dir = os.path.join(proj_dir, "xcshareddata", "xcschemes")
 os.makedirs(scheme_dir, exist_ok=True)
-ref = f'''<BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "{target}" BuildableName = "FPM Studio Live.app" BlueprintName = "{NAME}" ReferencedContainer = "container:{NAME}.xcodeproj"></BuildableReference>'''
+ref = f'''<BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "{target}" BuildableName = "FPM Music Live.app" BlueprintName = "{NAME}" ReferencedContainer = "container:{NAME}.xcodeproj"></BuildableReference>'''
 with open(os.path.join(scheme_dir, NAME + ".xcscheme"), "w") as f:
     f.write(f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion = "1420" version = "1.3">

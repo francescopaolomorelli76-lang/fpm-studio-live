@@ -157,7 +157,7 @@ final class KaraokePlayer: ObservableObject {
                 ch.sequencer.load(m)
                 duration = m.duration
                 bpm = m.mainBPM
-                if let l = sidecar?.lyrics, !l.isEmpty { lyrics = Self.repaired(l); lyricsSource = "testo salvato in FPM Studio Live" }
+                if let l = sidecar?.lyrics, !l.isEmpty { lyrics = Self.repaired(l); lyricsSource = "testo salvato in FPM Music Live" }
                 else {
                     lyrics = m.karaokeLyrics()
                     lyricsSource = lyrics.isEmpty ? "" : "testo del file MIDI/KAR"
@@ -200,7 +200,7 @@ final class KaraokePlayer: ObservableObject {
                     duration = fileAudio.duration
                 }
                 if let l = sidecar?.lyrics, !l.isEmpty {
-                    lyrics = Self.repaired(l); lyricsSource = "testo salvato in FPM Studio Live"
+                    lyrics = Self.repaired(l); lyricsSource = "testo salvato in FPM Music Live"
                 } else if let f = LyricsSources.find(for: media.audio) ?? (media.audio != item.url ? LyricsSources.find(for: item.url) : nil) {
                     lyrics = f.lyrics; lyricsSource = f.source
                 } else if let l = Self.embeddedAssetLyrics(item.url) {

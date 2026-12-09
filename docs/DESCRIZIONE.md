@@ -1,8 +1,8 @@
-# FPM Studio Live
+# FPM Music Live
 
 **Lo studio musicale dal vivo per Mac: karaoke professionale, DJ automix, basi di pianoforte e intelligenza artificiale in un'unica app.**
 
-FPM Studio Live è un'applicazione nativa per macOS (Intel e Apple Silicon, da macOS 12 Monterey in poi) pensata per cantanti, pianisti, cori, animatori e DJ. Unisce in un solo programma, con interfaccia interamente in italiano e la grafica neon del marchio FPM, quattro strumenti che di solito richiedono software separati.
+FPM Music Live è un'applicazione nativa per macOS (Intel e Apple Silicon, da macOS 12 Monterey in poi) pensata per cantanti, pianisti, cori, animatori e DJ. Unisce in un solo programma, con interfaccia interamente in italiano e la grafica neon del marchio FPM, quattro strumenti che di solito richiedono software separati.
 
 ---
 
@@ -45,7 +45,7 @@ Una sezione dedicata con gli strumenti per chi lavora dal vivo:
 ---
 
 ## 🔐 Licenza e attivazione
-FPM Studio Live è protetto da un **codice di attivazione dinamico**: a ogni apertura l'app chiede un codice di **6 cifre che cambia ogni 30 secondi**. Il codice viene fornito dal titolare della licenza, FPM WebDesignTech, tramite un'app di autenticazione su iPhone. Senza il codice valido del momento, il programma non si apre.
+FPM Music Live è protetto da un **codice di attivazione dinamico**: a ogni apertura l'app chiede un codice di **6 cifre che cambia ogni 30 secondi**. Il codice viene fornito dal titolare della licenza, FPM WebDesignTech, tramite un'app di autenticazione su iPhone. Senza il codice valido del momento, il programma non si apre.
 
 ## 💻 Requisiti
 - Mac con processore Intel (per esempio i5) oppure Apple Silicon (M1, M2, M3 e successivi).

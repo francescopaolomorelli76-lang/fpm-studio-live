@@ -69,7 +69,7 @@ final class AudioLabModel: ObservableObject {
     @Published private(set) var listeningOriginal = false
     @Published var formats: Set<AudioLabFormat> = [.mp3_320, .wav24]
     @Published var outputFolder: URL = {
-        let u = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask)[0].appendingPathComponent("FPM Studio Live", isDirectory: true)
+        let u = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask)[0].appendingPathComponent("FPM Music Live", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()

@@ -1,4 +1,4 @@
-# FPM Studio Live
+# FPM Music Live
 
 **Karaoke · DJ Automix · Piano Studio · AI Studio** in un'unica app per Mac,
 con il logo e i colori FPM (ciano → viola → magenta).
@@ -15,7 +15,7 @@ Funziona su **Mac Intel (macOS 12 Monterey o successivo)** e su **Apple Silicon 
 3. Apri **`FPMStudioLive.xcodeproj`** con doppio clic.
 4. In alto scegli lo schema **FPMStudioLive** e la destinazione **My Mac**.
 5. Premi **⌘R** (Product → Run). L'app si avvia.
-6. Per avere l'app nella cartella Applicazioni: **Product → Archive → Distribute App → Copy App**, poi trascina *FPM Studio Live.app* in Applicazioni.
+6. Per avere l'app nella cartella Applicazioni: **Product → Archive → Distribute App → Copy App**, poi trascina *FPM Music Live.app* in Applicazioni.
    La stessa .app funziona sia sul Mac Intel sia sull'M1 dello studio.
 
 > Al primo avvio da un Mac diverso, macOS può dire che lo sviluppatore non è verificato:
@@ -31,7 +31,7 @@ L'app suona i MIDI con il sintetizzatore General MIDI di macOS, che carica i **S
 Per usare i suoni di Win Live (hai la licenza originale):
 
 1. Trova il file `.sf2` di Win Live (di solito nella cartella dei suoni di Win Live sul PC; copialo sul Mac con una chiavetta o il cloud).
-2. In FPM Studio Live: **FPM Studio Live → Impostazioni → Suoni → Scegli .sf2…**
+2. In FPM Music Live: **FPM Music Live → Impostazioni → Suoni → Scegli .sf2…**
    (oppure **Cerca SoundFont sul Mac** per trovarlo da solo).
 
 Il file resta sul tuo disco e non viene incluso nell'app: così la licenza è rispettata.
@@ -78,7 +78,7 @@ Procedura guidata in 5 passi come quella di Win Live AI Studio, ma **senza credi
 5. **Riepilogo → Crea il brano**: MIDI multitraccia (batteria, basso, piano/chitarra, archi, pad, fiati, melodia) + testo karaoke sincronizzato, pronto da cantare o da esportare in MP3/WAV.
 
 > Onestamente: l'AI Studio di Win Live usa un modello che genera audio e voce cantata sui loro server (per questo costa crediti).
-> FPM Studio Live compone **sul tuo Mac** con regole musicali (armonia, stili, arrangiamento): è gratuito e illimitato,
+> FPM Music Live compone **sul tuo Mac** con regole musicali (armonia, stili, arrangiamento): è gratuito e illimitato,
 > ma non produce una voce umana cantata; il risultato suona con il SoundFont che scegli.
 
 ### 🎛️ Funzioni avanzate (dal capitolato Win Live 16)

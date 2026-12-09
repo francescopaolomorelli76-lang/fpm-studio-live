@@ -78,7 +78,7 @@ struct PianoArranger {
         var w = MIDIWriter(ppq: midi.ppq)
         var conductor = midi.conductorEvents()
         if options.finalRitardando && options.mode == .pianoFromChords { conductor += ritardando() }
-        w.addTrack("FPM Studio Live - Tempo", conductor)
+        w.addTrack("FPM Music Live - Tempo", conductor)
         if options.mode != .pianoFromChords {
             // Tutte le tracce originali, dall'inizio alla fine, tranne la melodia.
             let keep = Set(midi.events.compactMap { $0.channel }).subtracting(melodyChannel.map { [$0] } ?? [])

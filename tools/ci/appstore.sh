@@ -13,7 +13,7 @@ xcodebuild -project FPMStudioLive.xcodeproj -scheme FPMStudioLive -configuration
   PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" CURRENT_PROJECT_VERSION="$BUILD" \
   SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
   CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build
-APP="build/Build/Products/Release/FPM Studio Live.app"
+APP="build/Build/Products/Release/FPM Music Live.app"
 
 echo "== LAME nativo"
 bash tools/ci/03-lame.sh || echo "LAME nativo non incluso: si userà il codificatore JavaScript"
@@ -53,6 +53,6 @@ codesign -d --entitlements :- "$APP" | grep -c "app-sandbox" > /dev/null && echo
 
 echo "== Pacchetto .pkg"
 mkdir -p dist
-productbuild --component "$APP" /Applications --sign "$INST_ID_NAME" "dist/FPM-Studio-Live.pkg"
-pkgutil --check-signature "dist/FPM-Studio-Live.pkg" | head -5
+productbuild --component "$APP" /Applications --sign "$INST_ID_NAME" "dist/FPM-Music-Live.pkg"
+pkgutil --check-signature "dist/FPM-Music-Live.pkg" | head -5
 ls -la dist/

@@ -72,7 +72,7 @@ struct TombolaStageView: View {
                 Text(game.christmas ? "🎄 Tombola napoletana" : "Tombola napoletana")
                     .font(.system(size: 58 * s, weight: .black, design: .rounded)).foregroundColor(gold)
                     .shadow(color: gold.opacity(0.6), radius: 14 * s)
-                Text(game.venueName.isEmpty ? (game.christmas ? "Buone feste!" : "FPM Studio Live") : game.venueName + (game.christmas ? " · Buone feste!" : ""))
+                Text(game.venueName.isEmpty ? (game.christmas ? "Buone feste!" : "FPM Music Live") : game.venueName + (game.christmas ? " · Buone feste!" : ""))
                     .font(.system(size: 26 * s, weight: .semibold)).foregroundColor(cream.opacity(0.85))
             }
             Spacer()
@@ -317,7 +317,7 @@ final class TombolaDisplay: ObservableObject {
         let target = screens.count > 1 ? screens[1] : (NSScreen.main ?? screens[0])
         let w = NSWindow(contentRect: target.frame, styleMask: screens.count > 1 ? [.borderless] : [.titled, .resizable, .closable],
                          backing: .buffered, defer: false, screen: target)
-        w.title = "FPM Studio Live – Tombola"
+        w.title = "FPM Music Live – Tombola"
         w.isReleasedWhenClosed = false
         w.backgroundColor = .black
         w.contentView = NSHostingView(rootView: TombolaStageView(game: game))

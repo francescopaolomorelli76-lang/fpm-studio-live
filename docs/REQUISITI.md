@@ -1,6 +1,6 @@
 # Requisiti — Funzioni avanzate (capitolato Win Live 16)
 
-Stato reale delle funzioni del master prompt "PLAYER LIVE WINLIVE16" in FPM Studio Live.
+Stato reale delle funzioni del master prompt "PLAYER LIVE WINLIVE16" in FPM Music Live.
 Regola seguita: nessuna funzione fittizia; ciò che manca è dichiarato anche nell'app (Funzioni avanzate → Stato funzioni).
 
 | ID | Area | Requisito | Stato | Note |

@@ -49,7 +49,7 @@ struct FPMStudioLiveApp: App {
     @StateObject private var audioLab = AudioLabModel()
 
     var body: some Scene {
-        WindowGroup("FPM Studio Live") {
+        WindowGroup("FPM Music Live") {
             ContentView()
                 .environmentObject(player)
                 .environmentObject(console)

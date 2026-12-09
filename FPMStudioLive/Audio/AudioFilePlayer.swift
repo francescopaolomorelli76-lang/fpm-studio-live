@@ -177,7 +177,7 @@ enum AudioDecode {
         }
         guard fm.fileExists(atPath: url.path) else { throw RenderError.engine("il file non esiste più in questa posizione") }
         guard fm.isReadableFile(atPath: url.path), (try? FileHandle(forReadingFrom: url))?.readData(ofLength: 4).count ?? 0 > 0 else {
-            throw RenderError.engine("macOS non permette all'app di leggere questa cartella. Apri Impostazioni di Sistema → Sicurezza e Privacy → Privacy → File e cartelle (o Accesso completo al disco) e abilita FPM Studio Live, poi riprova")
+            throw RenderError.engine("macOS non permette all'app di leggere questa cartella. Apri Impostazioni di Sistema → Sicurezza e Privacy → Privacy → File e cartelle (o Accesso completo al disco) e abilita FPM Music Live, poi riprova")
         }
     }
 

@@ -114,7 +114,7 @@ struct ContentView: View {
         HStack(spacing: 14) {
             Image("Logo").resizable().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 0) {
-                Text("FPM Studio Live").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.gradient)
+                Text("FPM Music Live").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.gradient)
                 Text("Karaoke · DJ · Giochi · Piano · AI").font(.system(size: 10, weight: .semibold)).tracking(1.5).foregroundColor(Theme.soft)
             }
             Spacer()
@@ -358,7 +358,7 @@ struct ActivationView: View {
             VStack(spacing: 18) {
                 Image("Logo").resizable().scaledToFit().frame(width: 150, height: 150).clipShape(RoundedRectangle(cornerRadius: 30))
                     .shadow(color: Theme.violet.opacity(0.6), radius: 24)
-                Text("FPM Studio Live").font(.system(size: 30, weight: .heavy)).foregroundStyle(Theme.gradient)
+                Text("FPM Music Live").font(.system(size: 30, weight: .heavy)).foregroundStyle(Theme.gradient)
                 Text("Inserisci il codice di attivazione").font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.ink)
                 Text("Il codice ha 6 cifre e cambia ogni 30 secondi. Chiedilo al titolare della licenza.")
                     .font(.system(size: 12)).foregroundColor(Theme.soft).multilineTextAlignment(.center).frame(maxWidth: 360)

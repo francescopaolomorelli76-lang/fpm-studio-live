@@ -85,7 +85,7 @@ final class WebMonitor: ObservableObject {
         var chord = ""
         if let ci = p.currentChordIndex(at: t), AppSettings.shared.showChords { chord = p.displayChord(p.chords[ci].chord) }
         let obj: [String: Any] = [
-            "title": p.item?.title ?? "FPM Studio Live", "artist": p.item?.artist ?? "",
+            "title": p.item?.title ?? "FPM Music Live", "artist": p.item?.artist ?? "",
             "line": line, "next": next, "sung": sung, "chord": chord,
             "playing": p.isPlaying, "banner": p.banner ?? "", "transpose": p.transpose
         ]
@@ -213,7 +213,7 @@ final class WebMonitor: ObservableObject {
     <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FPM Telecomando</title>
     <style>body{background:#070a1f;color:#f2f4ff;font-family:system-ui;text-align:center;padding:16px}button{font-size:22px;margin:6px;padding:16px 22px;border-radius:14px;border:0;background:linear-gradient(90deg,#00e5ff,#8e5bff,#e04cfa);color:#fff;min-width:42%}
     input{font-size:22px;width:120px;text-align:center}#s{opacity:.7;margin:10px}</style></head><body>
-    <h2>FPM Studio Live</h2><div id="s"></div>PIN <input id="pin" inputmode="numeric" maxlength="4"><br>
+    <h2>FPM Music Live</h2><div id="s"></div>PIN <input id="pin" inputmode="numeric" maxlength="4"><br>
     <button onclick="c('play')">▶︎ / ❚❚</button><button onclick="c('stop')">■ Stop</button><button onclick="c('down')">Tono −</button><button onclick="c('up')">Tono +</button>
     <button onclick="c('fade')">Fade out</button><button onclick="c('next')">Successivo ⏭</button>
     <script>pin.value=localStorage.getItem('fpm_pin')||'';pin.oninput=()=>localStorage.setItem('fpm_pin',pin.value);

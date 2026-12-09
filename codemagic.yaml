@@ -1,5 +1,5 @@
-# FPM Studio Live su Codemagic (Mac M2).
-#  - "dmg" (PRINCIPALE): FPM-Studio-Live-<versione>.dmg firmato Developer ID e notarizzato da Apple,
+# FPM Music Live su Codemagic (Mac M2).
+#  - "dmg" (PRINCIPALE): FPM-Music-Live-<versione>.dmg firmato Developer ID e notarizzato da Apple,
 #    da distribuire fuori dallo Store (si apre con doppio clic, senza avvisi).
 #  - "testflight": versione Mac App Store (sandbox) inviata ad App Store Connect → TestFlight (tester interni).
 # I segreti stanno SOLO nelle "Environment variables" (gruppi) di Codemagic, mai nel codice.
@@ -40,7 +40,7 @@ workflows:
           bash tools/ci/appstore.sh
       - name: Invio ad App Store Connect (TestFlight)
         script: |
-          app-store-connect publish --path dist/FPM-Studio-Live.pkg
+          app-store-connect publish --path dist/FPM-Music-Live.pkg
     artifacts:
       - dist/*.pkg
 

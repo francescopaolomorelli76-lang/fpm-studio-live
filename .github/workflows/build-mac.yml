@@ -40,9 +40,9 @@ jobs:
         run: bash tools/ci/07-dmg.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: FPM-Studio-Live
+          name: FPM-Music-Live
           path: |
-            FPM-Studio-Live.zip
+            FPM-Music-Live.zip
             dist/*.dmg
 
   verifica-appstore:
@@ -57,7 +57,7 @@ jobs:
             SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APPSTORE' \
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build
           bash tools/ci/03-lame.sh || true
-          APP="build/Build/Products/Release/FPM Studio Live.app"
+          APP="build/Build/Products/Release/FPM Music Live.app"
           codesign --force -s - --entitlements tools/AppStore.entitlements "$APP"
           codesign -d --entitlements :- "$APP" | grep -o "app-sandbox" | head -1
       - name: Diagnosi audio nella sandbox

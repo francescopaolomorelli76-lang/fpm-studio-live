@@ -24,7 +24,7 @@ security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$KC" > /dev/n
 ID=$(security find-identity -v -p codesigning "$KC" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
 if [ -z "$ID" ]; then echo "ERRORE: Nel .p12 non c'è un certificato 'Developer ID Application'"; exit 1; fi
 echo "Firmo con: $ID"
-APP="build/Build/Products/Release/FPM Studio Live.app"
+APP="build/Build/Products/Release/FPM Music Live.app"
 if [ -d "$APP/Contents/Frameworks" ]; then
   find "$APP/Contents/Frameworks" -name "*.dylib" -exec codesign --force --timestamp --options runtime -s "$ID" {} \;
 fi

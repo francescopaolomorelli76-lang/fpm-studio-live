@@ -90,7 +90,7 @@ enum AudioDiagnostics {
         var lines: [String] = []
         let h = AudioHub.shared
         let out = h.engine.outputNode.outputFormat(forBus: 0)
-        lines.append("FPM Studio Live – diagnosi audio")
+        lines.append("FPM Music Live – diagnosi audio")
         lines.append("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         let dev = BluetoothAudio.defaultOutput()
         let name = BluetoothAudio.outputDevices().first { $0.id == dev }?.name ?? "?"

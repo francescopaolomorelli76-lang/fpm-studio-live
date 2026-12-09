@@ -2,7 +2,7 @@
 # LAME nativo per MP3 velocissimi: libreria LGPL separata, universale, in Contents/Frameworks.
 set -e
 cd "$(dirname "$0")/../.."
-APP="build/Build/Products/Release/FPM Studio Live.app"
+APP="build/Build/Products/Release/FPM Music Live.app"
 W="$(mktemp -d)"
 curl -fsSL -o "$W/lame.tar.gz" https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
 for a in arm64 x86_64; do

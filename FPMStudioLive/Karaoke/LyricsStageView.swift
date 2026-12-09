@@ -56,7 +56,7 @@ struct LyricsStageView: View {
         if player.item == nil {
             VStack(spacing: 16) {
                 Image("Logo").resizable().scaledToFit().frame(width: min(size.width, size.height) * 0.38)
-                Text("FPM Studio Live").font(.system(size: fs * 0.8, weight: .heavy)).foregroundStyle(Theme.gradient)
+                Text("FPM Music Live").font(.system(size: fs * 0.8, weight: .heavy)).foregroundStyle(Theme.gradient)
             }
         } else if let countdown = player.countdownToNext, let next = player.nextUpTitle {
             VStack(spacing: 18) {
@@ -257,10 +257,10 @@ final class ExternalDisplay: ObservableObject {
     func toggle(player: KaraokePlayer) { isOpen ? close() : open(player: player) }
 
     /// Con la doppia consolle lo schermo esterno mostra sempre il testo della consolle in onda.
-    func toggle(console: KaraokeConsole) { isOpen ? close() : open(view: ConsoleStage(console: console), title: "FPM Studio Live – Schermo karaoke") }
+    func toggle(console: KaraokeConsole) { isOpen ? close() : open(view: ConsoleStage(console: console), title: "FPM Music Live – Schermo karaoke") }
 
     func open(player: KaraokePlayer) {
-        open(view: LyricsStageView(player: player, fontScale: 1.25), title: "FPM Studio Live – Schermo karaoke")
+        open(view: LyricsStageView(player: player, fontScale: 1.25), title: "FPM Music Live – Schermo karaoke")
     }
 
     func open<V: View>(view: V, title: String) {

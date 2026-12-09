@@ -396,7 +396,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		41138744E6ECCFFFBF3BBDA0 /* FPM Studio Live.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FPM Studio Live.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		41138744E6ECCFFFBF3BBDA0 /* FPM Music Live.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FPM Music Live.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D809DF305EB104671D6DBE93 /* AIStudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIStudio.swift"; sourceTree = "<group>"; };
 		C7BE61CEC4D58B00F911F4C1 /* MusicProviders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MusicProviders.swift"; sourceTree = "<group>"; };
 		F9314390A9BCD83527F4F7B2 /* AdvancedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdvancedView.swift"; sourceTree = "<group>"; };
@@ -1704,7 +1704,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = it.fpm.studiolive;
-				PRODUCT_NAME = "FPM Studio Live";
+				PRODUCT_NAME = "FPM Music Live";
 				SWIFT_VERSION = 5.0;
 				ARCHS = "$(ARCHS_STANDARD)";
 			}; name = Debug; };
@@ -1723,7 +1723,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = it.fpm.studiolive;
-				PRODUCT_NAME = "FPM Studio Live";
+				PRODUCT_NAME = "FPM Music Live";
 				SWIFT_VERSION = 5.0;
 				ARCHS = "$(ARCHS_STANDARD)";
 			}; name = Release; };

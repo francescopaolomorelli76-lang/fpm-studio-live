@@ -1,19 +1,19 @@
 #!/bin/bash
-# Crea dist/FPM-Studio-Live.dmg (app + collegamento ad Applicazioni).
+# Crea dist/FPM-Music-Live.dmg (app + collegamento ad Applicazioni).
 # Se nel portachiavi c'è il certificato "Developer ID Application" e ci sono le chiavi App Store Connect,
 # firma e notarizza anche il .dmg (si apre con doppio clic, senza avvisi di Gatekeeper).
 set -e
 cd "$(dirname "$0")/../.."
-APP="build/Build/Products/Release/FPM Studio Live.app"
+APP="build/Build/Products/Release/FPM Music Live.app"
 VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist" 2>/dev/null || echo "1.0")
 TMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 STAGE="$TMP/dmg-stage"
 rm -rf "$STAGE" && mkdir -p "$STAGE" dist
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applicazioni"
-DMG="dist/FPM-Studio-Live-$VER.dmg"
+DMG="dist/FPM-Music-Live-$VER.dmg"
 rm -f "$DMG"
-hdiutil create -volname "FPM Studio Live $VER" -srcfolder "$STAGE" -ov -format UDZO -fs HFS+ "$DMG"
+hdiutil create -volname "FPM Music Live $VER" -srcfolder "$STAGE" -ov -format UDZO -fs HFS+ "$DMG"
 
 ID=$(security find-identity -v -p codesigning | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
 if [ -z "$ID" ]; then echo "DMG creato senza firma Developer ID: $DMG"; ls -la dist; exit 0; fi
