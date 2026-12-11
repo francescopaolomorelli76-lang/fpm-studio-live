@@ -65,7 +65,8 @@ jobs:
 
   fotografie:
     # Schermate dimostrative dell'app vera (karaoke, Atomix, tombola) per video e sito.
-    runs-on: macos-15-intel
+    # Mac Apple Silicon: ha la grafica Metal (quelli Intel virtuali no, e Atomix non si disegna).
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Compila
