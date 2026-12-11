@@ -19,6 +19,9 @@ final class DJController: ObservableObject {
     private var timer: Timer?
     private var fading = false
 
+    /// Il DJ dell'app (per la modalità fotografia).
+    static weak var current: DJController?
+
     init() {
         let hub = AudioHub.shared
         deckA = Deck(id: "A", nodes: hub.deckA)
@@ -30,6 +33,7 @@ final class DJController: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
         deckA.onEnd = { [weak self] in self?.deckEnded(self?.deckA) }
         deckB.onEnd = { [weak self] in self?.deckEnded(self?.deckB) }
+        DJController.current = self
     }
 
     private func savePlaylist() { UserDefaults.standard.set(playlist.map { $0.path }, forKey: "djPlaylist") }

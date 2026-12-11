@@ -98,6 +98,9 @@ struct ContentView: View {
         .frame(minWidth: 720, minHeight: 480)
         // Monitor web e testo per il pubblico seguono la consolle in onda.
         .onReceive(console.$live) { _ in web.player = console.liveDeck }
+        .onReceive(NotificationCenter.default.publisher(for: .fpmShowSection)) { n in
+            if let s = n.object as? String, let sec = AppSection(rawValue: s) { section = sec }
+        }
         .onAppear {
             player.library = library
             shortcuts.player = player

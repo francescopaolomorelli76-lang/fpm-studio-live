@@ -62,3 +62,25 @@ jobs:
           codesign -d --entitlements :- "$APP" | grep -o "app-sandbox" | head -1
       - name: Diagnosi audio nella sandbox
         run: bash tools/ci/04-diagnosi.sh
+
+  fotografie:
+    # Schermate dimostrative dell'app vera (karaoke, Atomix, tombola) per video e sito.
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila
+        run: bash tools/ci/02-compila.sh
+      - name: Fotografa le schermate
+        run: |
+          BIN="build/Build/Products/Release/FPM Music Live.app/Contents/MacOS/FPM Music Live"
+          mkdir -p schermate
+          FPM_SCREENSHOTS=1 FPM_SCREENSHOTS_DIR="$PWD/schermate" "$BIN" > foto.txt 2>&1 &
+          PID=$!
+          for i in $(seq 1 150); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          kill $PID 2>/dev/null || true
+          grep "FOTO" foto.txt || tail -30 foto.txt
+          ls -la schermate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schermate
+          path: schermate/*.png

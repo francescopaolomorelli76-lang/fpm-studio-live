@@ -72,6 +72,14 @@ final class TombolaGame: ObservableObject {
     let voice = TombolaVoice()
     let music = TombolaMusic()
 
+    /// La tombola dell'app (per la modalità fotografia).
+    static weak var current: TombolaGame?
+
+    /// Solo per le schermate dimostrative: assegna cartelle a giocatori di esempio.
+    func addDemoPlayers(_ names: [String]) {
+        for (i, n) in names.enumerated() where i < cards.count { players[cards[i].id] = Player(name: n, clientID: "demo-\(i)") }
+    }
+
     init() {
         intervalSeconds = d.object(forKey: "tmb.interval") as? Double ?? 90
         repeatDelay = d.object(forKey: "tmb.repeat") as? Double ?? 5
@@ -93,6 +101,7 @@ final class TombolaGame: ObservableObject {
         loadBackground()
         newGame()
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
+        TombolaGame.current = self
     }
 
     static func newID() -> String { String(UUID().uuidString.prefix(6)).lowercased() }

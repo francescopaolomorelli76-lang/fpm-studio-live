@@ -66,6 +66,7 @@
 		92E4AB4D6DEF5DE76A38E2B9 /* KaraokeView.swift */ = {isa = PBXBuildFile; fileRef = 24ED21CEA468EA4AC7CDB0BA; };
 		7447188BBF3EB28F70DB5D3E /* LyricsEditorView.swift */ = {isa = PBXBuildFile; fileRef = 25573B4A83B1F35A585F0A88; };
 		0E1AB91CA534C8C141F72254 /* LyricsStageView.swift */ = {isa = PBXBuildFile; fileRef = 49A24D1E5CB9A2AB403B1042; };
+		3241EECDF15E2AA3BC0AC21C /* ScreenshotTour.swift */ = {isa = PBXBuildFile; fileRef = 1A050B63569DCD1FCDACD8B7; };
 		2BFACD037FCBD005487BA1EA /* Library.swift */ = {isa = PBXBuildFile; fileRef = CCA400ABA2329854DCCEB100; };
 		93004BF1CF424E873F9EA978 /* PianoStudio.swift */ = {isa = PBXBuildFile; fileRef = 59C1F4D589C4F1C66E15BC9E; };
 		88894F09A289E78A3422FC5A /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 916E20BBABFDEEC3E7628E29; };
@@ -456,6 +457,7 @@
 		24ED21CEA468EA4AC7CDB0BA /* KaraokeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KaraokeView.swift"; sourceTree = "<group>"; };
 		25573B4A83B1F35A585F0A88 /* LyricsEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LyricsEditorView.swift"; sourceTree = "<group>"; };
 		49A24D1E5CB9A2AB403B1042 /* LyricsStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LyricsStageView.swift"; sourceTree = "<group>"; };
+		1A050B63569DCD1FCDACD8B7 /* ScreenshotTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ScreenshotTour.swift"; sourceTree = "<group>"; };
 		CCA400ABA2329854DCCEB100 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Library.swift"; sourceTree = "<group>"; };
 		59C1F4D589C4F1C66E15BC9E /* PianoStudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PianoStudio.swift"; sourceTree = "<group>"; };
 		916E20BBABFDEEC3E7628E29 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
@@ -891,6 +893,7 @@
 				24ED21CEA468EA4AC7CDB0BA,
 				25573B4A83B1F35A585F0A88,
 				49A24D1E5CB9A2AB403B1042,
+				1A050B63569DCD1FCDACD8B7,
 			); path = "Karaoke"; sourceTree = "<group>"; };
 		3789DFDE4ABD975D422EEC10 /* Library */ = {isa = PBXGroup; children = (
 				CCA400ABA2329854DCCEB100,
@@ -1647,6 +1650,7 @@
 				92E4AB4D6DEF5DE76A38E2B9,
 				7447188BBF3EB28F70DB5D3E,
 				0E1AB91CA534C8C141F72254,
+				3241EECDF15E2AA3BC0AC21C,
 				2BFACD037FCBD005487BA1EA,
 				93004BF1CF424E873F9EA978,
 				05EA1AF1D11A980D1453D825,
