@@ -77,7 +77,7 @@ jobs:
           mkdir -p schermate
           FPM_SCREENSHOTS=1 FPM_SCREENSHOTS_DIR="$PWD/schermate" "$BIN" > foto.txt 2>&1 &
           PID=$!
-          for i in $(seq 1 150); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          for i in $(seq 1 200); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           kill $PID 2>/dev/null || true
           grep "FOTO" foto.txt || tail -30 foto.txt
           tail -15 foto.txt

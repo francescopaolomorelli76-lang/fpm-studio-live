@@ -97,6 +97,13 @@ enum ScreenshotTour {
         log("salvata \(u.lastPathComponent) \(rep.pixelsWide)x\(rep.pixelsHigh)")
     }
 
+    /// Finestra a 1920×1080 anche se lo schermo è più piccolo (senza barra del titolo non viene ridimensionata).
+    static func fullHD(_ w: NSWindow?) {
+        guard let w = w else { return }
+        w.styleMask = [.borderless]
+        w.setFrame(NSRect(x: 0, y: 0, width: 1920, height: 1080), display: true)
+    }
+
     static func show(_ s: AppSection) { NotificationCenter.default.post(name: .fpmShowSection, object: s.rawValue) }
 
     static func after(_ t: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + t, execute: f) }
@@ -107,7 +114,7 @@ enum ScreenshotTour {
         after(3) {
             guard let c = KaraokeConsole.current,
                   let main = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil && !$0.title.contains("Schermo") }) else { log("finestra principale non trovata"); exit(2) }
-            main.setFrame(NSRect(x: 0, y: 0, width: 1920, height: 1080), display: true)
+            fullHD(main)
             let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("FPM demo", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let urls = demos.map { d -> URL in let u = dir.appendingPathComponent(d.file); writeDemo(d, to: u); return u }
@@ -134,7 +141,7 @@ enum ScreenshotTour {
                         ExternalDisplay.shared.toggle(console: c)
                         after(3) {
                             let stage = NSApp.windows.first { $0.title.contains("Schermo karaoke") }
-                            stage?.setFrame(NSRect(x: 0, y: 0, width: 1920, height: 1080), display: true)
+                            fullHD(stage)
                             after(1.5) {
                                 snap(stage, "03-schermo-karaoke-pubblico")
                                 ExternalDisplay.shared.close()
@@ -179,11 +186,14 @@ enum ScreenshotTour {
             TombolaDisplay.shared.open(game: t)
             after(3) {
                 let stage = NSApp.windows.first { $0.title.contains("Tombola") }
-                stage?.setFrame(NSRect(x: 0, y: 0, width: 1920, height: 1080), display: true)
+                fullHD(stage)
                 after(2) {
-                    snap(stage, "06-tombola-maxischermo")
-                    log("fine")
-                    exit(0)
+                    snap(stage, "06-tombola-maxischermo-vincita")
+                    after(15) {
+                        snap(stage, "07-tombola-maxischermo")
+                        log("fine")
+                        exit(0)
+                    }
                 }
             }
         }
