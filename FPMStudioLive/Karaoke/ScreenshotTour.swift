@@ -111,6 +111,7 @@ enum ScreenshotTour {
             let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("FPM demo", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let urls = demos.map { d -> URL in let u = dir.appendingPathComponent(d.file); writeDemo(d, to: u); return u }
+            c.deckA.library?.addFiles(urls)
             c.repertoires[0].name = "Francesco"
             c.repertoires[1].name = "Giulia (vocalist)"
             c.clear(0); c.clear(1)

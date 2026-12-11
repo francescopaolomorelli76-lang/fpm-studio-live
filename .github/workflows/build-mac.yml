@@ -79,7 +79,9 @@ jobs:
           for i in $(seq 1 150); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           kill $PID 2>/dev/null || true
           grep "FOTO" foto.txt || tail -30 foto.txt
+          tail -15 foto.txt
           ls -la schermate
+          sleep 5; bash tools/ci/rapporto-crash.sh
       - uses: actions/upload-artifact@v4
         with:
           name: schermate
