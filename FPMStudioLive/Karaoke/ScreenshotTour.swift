@@ -154,6 +154,45 @@ enum ScreenshotTour {
         }
     }
 
+    static func sfida(_ main: NSWindow) {
+        guard let g = KaraokeContest.current, let c = KaraokeConsole.current else { log("Sfida non trovata"); exit(0) }
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("FPM demo", isDirectory: true)
+        let songs = demos.map { LibraryItem(url: dir.appendingPathComponent($0.file)) }
+        g.newContest()
+        g.startServer()
+        let names = ["Mario", "Rossella", "Luca", "Angela", "Peppe", "Sofia", "Tonino"]
+        var ids: [UUID] = []
+        for (i, n) in names.enumerated() { ids.append(g.addSinger(name: n, item: songs[i % songs.count], clientID: "demo-\(i)").id) }
+        g.setScore(ids[0], 72); g.setScore(ids[1], 88); g.setScore(ids[2], 64)
+        g.call(ids[3])
+        g.voice.stopAll()
+        UserDefaults.standard.set("gara", forKey: "giochi.scelto")
+        show(.games)
+        after(4) {
+            g.demoApplause(level: 0.78)
+            after(1.5) {
+                snap(main, "08-sfida-regia")
+                ContestDisplay.shared.open(g)
+                after(2.5) {
+                    let stage = NSApp.windows.first { $0.title.contains("Sfida") }
+                    fullHD(stage)
+                    after(1.5) {
+                        snap(stage, "09-sfida-applausometro")
+                        g.setScore(ids[3], 91)
+                        g.call(ids[4]); g.setScore(ids[4], 55)
+                        g.finish()
+                        g.voice.stopAll()
+                        after(25) {
+                            snap(stage, "10-sfida-podio")
+                            log("fine")
+                            exit(0)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     static func atomix(_ main: NSWindow, _ urls: [URL], _ c: KaraokeConsole) {
         c.stop(.a); c.stop(.b)
         guard let dj = DJController.current else { log("Atomix non trovato"); tombola(main); return }
@@ -191,8 +230,9 @@ enum ScreenshotTour {
                     snap(stage, "06-tombola-maxischermo-vincita")
                     after(15) {
                         snap(stage, "07-tombola-maxischermo")
-                        log("fine")
-                        exit(0)
+                        TombolaDisplay.shared.close()
+                        t.voice.stopAll()
+                        sfida(main)
                     }
                 }
             }

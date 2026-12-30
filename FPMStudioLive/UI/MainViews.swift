@@ -48,6 +48,7 @@ struct ContentView: View {
     @EnvironmentObject var shortcuts: ShortcutManager
     @EnvironmentObject var tombola: TombolaGame
     @EnvironmentObject var console: KaraokeConsole
+    @EnvironmentObject var contest: KaraokeContest
     @EnvironmentObject var audioLab: AudioLabModel
     @State private var section: AppSection = .karaoke
     @State private var showLibrary = true
@@ -77,7 +78,7 @@ struct ContentView: View {
                         case .audioLab:
                             ScrollView(.vertical) { AudioLabView(model: audioLab).padding(.trailing, 6) }
                         case .games:
-                            ScrollView(.vertical) { GamesView(tombola: tombola).padding(.trailing, 6) }
+                            ScrollView(.vertical) { GamesView(tombola: tombola, contest: contest).padding(.trailing, 6) }
                         case .piano:
                             ScrollView(.vertical) { PianoStudioView(model: piano).padding(.trailing, 6) }
                         case .ai:
@@ -111,6 +112,8 @@ struct ContentView: View {
             background.bind(to: player)
             player.onPlaySample = { [weak s = sampler] slot in s?.trigger(slot) }
             console.deckB.library = library
+            contest.console = console
+            contest.library = library
             console.deckB.onPlaySample = { [weak s = sampler] slot in s?.trigger(slot) }
         }
     }

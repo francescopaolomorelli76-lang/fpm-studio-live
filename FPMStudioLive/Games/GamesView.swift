@@ -2,19 +2,21 @@ import SwiftUI
 import AVFoundation
 import UniformTypeIdentifiers
 
-/// Sezione "Giochi" per i locali. Il primo gioco è la Tombola napoletana; qui si aggiungeranno gli altri.
+/// Sezione "Giochi" per i locali: Tombola napoletana e Sfida karaoke con applausometro.
 struct GamesView: View {
     @ObservedObject var tombola: TombolaGame
+    @ObservedObject var contest: KaraokeContest
+    @AppStorage("giochi.scelto") private var chosen = "tombola"
     @Environment(\.contentWidth) private var width
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Text("GIOCHI PER IL LOCALE").font(.system(size: 11, weight: .bold)).tracking(1.4).foregroundColor(Theme.soft)
-                Chip(text: "🎄 Tombola napoletana", selected: true) {}
-                Text("Altri giochi in arrivo").font(.system(size: 11)).foregroundColor(Theme.soft.opacity(0.7))
+                Chip(text: "🎄 Tombola napoletana", selected: chosen == "tombola") { chosen = "tombola" }
+                Chip(text: "🎤 Sfida karaoke con applausometro", selected: chosen == "gara") { chosen = "gara" }
             }
-            TombolaView(game: tombola)
+            if chosen == "gara" { ContestView(contest: contest) } else { TombolaView(game: tombola) }
         }
     }
 }
@@ -301,5 +303,147 @@ struct TombolaMusicPanel: View {
             }
             return true
         }
+    }
+}
+
+
+/// Regia della Sfida karaoke.
+struct ContestView: View {
+    @ObservedObject var contest: KaraokeContest
+    @ObservedObject private var display = ContestDisplay.shared
+    @ObservedObject private var meter: ApplauseMeter
+    @Environment(\.contentWidth) private var width
+    @EnvironmentObject var library: Library
+
+    init(contest: KaraokeContest) {
+        self.contest = contest
+        self._meter = ObservedObject(wrappedValue: contest.meter)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            controls
+            AdaptiveColumns(width: width, threshold: 980, rightWidth: 360) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Panel(title: "Anteprima maxi schermo", icon: "tv") {
+                        ContestStageView(contest: contest).aspectRatio(16.0 / 9.0, contentMode: .fit)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line, lineWidth: 1))
+                    }
+                    singersPanel
+                }
+            } right: {
+                VStack(alignment: .leading, spacing: 12) {
+                    signupPanel
+                    settingsPanel
+                }
+            }
+        }
+    }
+
+    private var controls: some View {
+        Panel(title: "Sfida karaoke con applausometro", icon: "music.mic") {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Button(action: { contest.call() }) { Label(contest.waiting.isEmpty ? "Nessuno in coda" : "Chiama il prossimo: \(contest.waiting.first!.name)", systemImage: "megaphone.fill") }
+                        .buttonStyle(NeonButtonStyle()).disabled(contest.waiting.isEmpty || meter.running || contest.phase == .finished)
+                    Button(action: { contest.startApplause() }) {
+                        Label(meter.running ? "Ascolto… \(meter.secondsLeft) s" : "Applausometro", systemImage: "hands.clap.fill")
+                    }
+                    .buttonStyle(NeonButtonStyle(prominent: contest.phase == .performing)).disabled(contest.current == nil || meter.running)
+                    Button(action: { contest.finish() }) { Label("Chiudi e proclama i vincitori", systemImage: "trophy.fill") }
+                        .buttonStyle(NeonButtonStyle(prominent: false)).disabled(!contest.singers.contains { $0.score != nil } || meter.running)
+                    Button(action: { if confirm("Iniziare una nuova sfida? Iscritti e punteggi vengono cancellati.") { contest.newContest() } }) {
+                        Label("Nuova sfida", systemImage: "arrow.counterclockwise")
+                    }.buttonStyle(NeonButtonStyle(prominent: false))
+                    Button(action: { display.toggle(contest) }) { Label(display.isOpen ? "Chiudi maxi schermo" : "Maxi schermo", systemImage: "tv") }
+                        .buttonStyle(NeonButtonStyle(prominent: !display.isOpen))
+                }.padding(.vertical, 4)
+            }
+            HStack(spacing: 12) {
+                if let c = contest.current {
+                    Text("Sul palco: \(c.name)").font(.system(size: 15, weight: .bold))
+                    Text("🎵 \(c.songTitle)").font(.system(size: 12)).foregroundColor(Theme.soft)
+                    if let sc = contest.lastScore { Text("\(sc) punti").font(.system(size: 15, weight: .heavy)).foregroundColor(Theme.warn) }
+                } else {
+                    Text(contest.phase == .finished ? "Sfida conclusa" : "Nessuno sul palco").foregroundColor(Theme.soft)
+                }
+                Spacer()
+                if meter.running {
+                    ProgressView(value: meter.level).frame(width: 160).accentColor(Theme.magenta)
+                }
+            }
+            if let e = meter.error { Text(e).font(.system(size: 11)).foregroundColor(Theme.warn) }
+            Text("Come si gioca: i cantanti si iscrivono dal telefono. Premi \"Chiama\": la voce lo annuncia e la base si carica sulla consolle libera del karaoke (premi Play o Sfuma). Finita la canzone premi \"Applausometro\". Alla fine \"Chiudi e proclama i vincitori\".")
+                .font(.system(size: 10)).foregroundColor(Theme.soft)
+        }
+    }
+
+    private var singersPanel: some View {
+        Panel(title: "Cantanti iscritti (\(contest.singers.count))", icon: "person.3.fill") {
+            if contest.singers.isEmpty {
+                Text("Nessuno iscritto. Apri le iscrizioni: i clienti inquadrano il QR, scrivono il nome e scelgono la canzone.").font(.system(size: 12)).foregroundColor(Theme.soft)
+            } else {
+                List {
+                    ForEach(contest.singers) { x in
+                        HStack(spacing: 8) {
+                            Image(systemName: x.id == contest.currentID ? "mic.fill" : (x.score != nil ? "checkmark.circle.fill" : "person"))
+                                .foregroundColor(x.id == contest.currentID ? Theme.magenta : (x.score != nil ? .green : Theme.cyan))
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(x.name).font(.system(size: 13, weight: .bold))
+                                Text(x.songTitle + (x.artist.isEmpty ? "" : " · " + x.artist)).font(.system(size: 10)).foregroundColor(Theme.soft).lineLimit(1)
+                            }
+                            Spacer()
+                            if let sc = x.score { Text("\(sc) pt").font(.system(size: 13, weight: .heavy)).foregroundColor(Theme.warn) }
+                            Button("Chiama") { contest.call(x.id) }.buttonStyle(.borderless).font(.system(size: 11)).disabled(meter.running)
+                            Button(action: { contest.remove(x.id) }) { Image(systemName: "xmark.circle") }.buttonStyle(.borderless)
+                        }
+                    }
+                    .onMove { contest.move(from: $0, to: $1) }
+                }.frame(minHeight: 200, maxHeight: 380)
+            }
+            Button("Iscrivi a mano…") { manualSignup() }.buttonStyle(NeonButtonStyle(prominent: false))
+        }
+    }
+
+    private var signupPanel: some View {
+        Panel(title: "Iscrizioni dal telefono", icon: "qrcode") {
+            Toggle("Iscrizioni aperte", isOn: Binding(get: { contest.serverRunning }, set: { on in
+                contest.toggleServer(); if on { contest.welcome() }
+            }))
+            if let qr = contest.qr {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(nsImage: qr).interpolation(.none).resizable().frame(width: 130, height: 130)
+                        .padding(6).background(RoundedRectangle(cornerRadius: 8).fill(Color.white))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Il QR è anche sul maxi schermo. Chi si iscrive sceglie la canzone tra le \(library.items.count) del karaoke; quando tocca a lui il telefono gli fa da leggio con il testo.")
+                            .font(.system(size: 11)).foregroundColor(Theme.soft)
+                        Text(contest.url).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                    }
+                }
+            } else {
+                Text("Apri le iscrizioni: telefoni e Mac devono essere sulla stessa rete Wi-Fi.").font(.system(size: 11)).foregroundColor(Theme.soft)
+            }
+            if let e = contest.serverError { Text(e).font(.system(size: 11)).foregroundColor(Theme.warn) }
+        }
+    }
+
+    private var settingsPanel: some View {
+        Panel(title: "Impostazioni", icon: "gearshape") {
+            Text("Durata dell'applausometro: \(Int(contest.applauseSeconds)) secondi").font(.system(size: 12, weight: .semibold))
+            Slider(value: $contest.applauseSeconds, in: 4...15, step: 1)
+            Stepper("Premi in classifica: \(contest.prizes)", value: $contest.prizes, in: 1...3)
+            Text("Il punteggio conta forza e durata dell'applauso; fischi e urla non valgono. La voce è quella scelta per la tombola (Sara): dice i nomi italiani più comuni, gli altri compaiono sul maxi schermo.")
+                .font(.system(size: 10)).foregroundColor(Theme.soft)
+        }
+    }
+
+    private func manualSignup() {
+        guard let name = askName("Iscrivi un cantante", "Nome del cantante:"), !name.isEmpty else { return }
+        let p = NSOpenPanel()
+        p.allowedContentTypes = SongKind.extensions.compactMap { UTType(filenameExtension: $0) }
+        p.message = "Scegli la canzone di \(name)"
+        guard p.runModalRemembering() == .OK, let u = p.url else { return }
+        contest.addSinger(name: name, item: LibraryItem(url: u))
     }
 }
