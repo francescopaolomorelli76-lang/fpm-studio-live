@@ -35,6 +35,7 @@ struct FPMStudioLiveApp: App {
         _console = StateObject(wrappedValue: KaraokeConsole(deckA: p))
     }
     @StateObject private var library = Library()
+    @StateObject private var danceLibrary = DanceLibrary()
     @StateObject private var dj = DJController()
     @StateObject private var mic = MicEngine()
     @StateObject private var piano = PianoStudioModel()
@@ -55,6 +56,7 @@ struct FPMStudioLiveApp: App {
                 .environmentObject(player)
                 .environmentObject(console)
                 .environmentObject(library)
+                .environmentObject(danceLibrary)
                 .environmentObject(dj)
                 .environmentObject(mic)
                 .environmentObject(piano)

@@ -30,6 +30,7 @@ struct KaraokeConsoleView: View {
                 AutomixBar(console: console)
                 FocusControls(player: console.focusDeck, library: library, side: console.focus, showMixer: $showMixer)
                     .id(console.focus)
+                SerataBar(console: console)
                 HStack(alignment: .top, spacing: 12) {
                     RepertoirePanel(console: console, index: 0)
                     RepertoirePanel(console: console, index: 1)
@@ -281,8 +282,28 @@ struct RepertoirePanel: View {
         Panel {
             HStack {
                 Image(systemName: index == 0 ? "person.fill" : "person.crop.circle.badge.plus").foregroundColor(index == 0 ? Theme.cyan : Theme.magenta)
-                TextField("Nome", text: Binding(get: { console.repertoires[index].name }, set: { console.repertoires[index].name = $0 }))
-                    .textFieldStyle(.plain).font(.system(size: 13, weight: .heavy))
+                Menu {
+                    Text("Apri un repertorio salvato:")
+                    ForEach(console.allRepertoires) { r in
+                        Button((r.id == rep.id ? "✓ " : "") + r.name + "  (\(r.paths.count))") { console.open(r.id, in: index) }
+                    }
+                    Divider()
+                    Button("Nuovo repertorio…") {
+                        if let n = askName("Nuovo repertorio", "Nome del cantante o della vocalist (es. Rossella):") { console.newRepertoire(named: n, in: index) }
+                    }
+                    Button("Duplica \"\(rep.name)\"…") {
+                        if let n = askName("Duplica repertorio", "Nome della copia (canzoni e tonalità vengono copiate):", value: rep.name + " (copia)") { console.duplicateRepertoire(in: index, named: n) }
+                    }
+                    Button("Rinomina \"\(rep.name)\"…") {
+                        if let n = askName("Rinomina repertorio", "Nuovo nome:", value: rep.name), !n.isEmpty { console.repertoires[index].name = n }
+                    }
+                    Divider()
+                    Button("Elimina \"\(rep.name)\"") { if confirm("Eliminare il repertorio \"\(rep.name)\" con le sue tonalità?") { console.deleteRepertoire(in: index) } }
+                } label: {
+                    Text(rep.name).font(.system(size: 13, weight: .heavy))
+                }
+                .menuStyle(.borderlessButton).fixedSize()
+                .help("Scegli quale repertorio aprire qui, o creane uno nuovo")
                 Spacer()
                 Text("\(rep.paths.filter { console.played.contains($0) }.count)/\(rep.paths.count)").font(.system(size: 10, weight: .bold)).foregroundColor(Theme.soft)
             }
@@ -360,4 +381,66 @@ struct RepertoirePanel: View {
         guard p.runModalRemembering() == .OK else { return }
         console.add(p.urls, to: index)
     }
+}
+
+
+// MARK: Serate salvate
+
+/// Barra delle serate: con un clic apre il tuo repertorio e quello della vocalist della serata, con tutte le tonalità.
+struct SerataBar: View {
+    @ObservedObject var console: KaraokeConsole
+
+    var body: some View {
+        Panel {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar.badge.clock").foregroundColor(Theme.magenta)
+                Text("SERATA").font(.system(size: 12, weight: .heavy)).tracking(1.2)
+                Menu {
+                    if console.serate.isEmpty { Text("Nessuna serata salvata") }
+                    ForEach(console.serate) { s in
+                        Button((s.id == console.currentSerata ? "✓ " : "") + s.name) { console.loadSerata(s.id) }
+                    }
+                } label: {
+                    Text(console.serate.first { $0.id == console.currentSerata }?.name ?? "Scegli una serata…")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                .menuStyle(.borderlessButton).fixedSize()
+                Text("\(console.repertoires[0].name) + \(console.repertoires[1].name)").font(.system(size: 11)).foregroundColor(Theme.soft).lineLimit(1)
+                Spacer()
+                Button(action: {
+                    if let n = askName("Salva serata", "Nome della serata (es. Serata con Rossella):", value: "Serata con " + console.repertoires[1].name) { console.saveSerata(named: n) }
+                }) { Label("Salva serata", systemImage: "square.and.arrow.down") }
+                .buttonStyle(NeonButtonStyle(prominent: false))
+                .help("Salva la coppia di repertori aperti: la riapri con un clic")
+                if let id = console.currentSerata, let s = console.serate.first(where: { $0.id == id }) {
+                    Button(action: { if confirm("Eliminare la serata \"\(s.name)\"? I repertori restano.") { console.deleteSerata(id) } }) {
+                        Image(systemName: "trash")
+                    }.buttonStyle(NeonButtonStyle(prominent: false)).help("Elimina questa serata (i repertori restano)")
+                }
+            }
+        }
+    }
+}
+
+/// Finestrella per scrivere un nome.
+func askName(_ title: String, _ message: String, value: String = "") -> String? {
+    let a = NSAlert()
+    a.messageText = title
+    a.informativeText = message
+    a.addButton(withTitle: "OK")
+    a.addButton(withTitle: "Annulla")
+    let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+    f.stringValue = value
+    a.accessoryView = f
+    a.window.initialFirstResponder = f
+    guard a.runModal() == .alertFirstButtonReturn else { return nil }
+    return f.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+func confirm(_ message: String) -> Bool {
+    let a = NSAlert()
+    a.messageText = message
+    a.addButton(withTitle: "Elimina")
+    a.addButton(withTitle: "Annulla")
+    return a.runModal() == .alertFirstButtonReturn
 }

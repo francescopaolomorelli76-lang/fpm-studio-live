@@ -34,6 +34,7 @@ enum AppSection: String, CaseIterable, Identifiable {
 struct ContentView: View {
     @EnvironmentObject var player: KaraokePlayer
     @EnvironmentObject var library: Library
+    @EnvironmentObject var danceLibrary: DanceLibrary
     @EnvironmentObject var dj: DJController
     @EnvironmentObject var mic: MicEngine
     @EnvironmentObject var piano: PianoStudioModel
@@ -63,7 +64,8 @@ struct ContentView: View {
                 let contentWidth = geo.size.width - libWidth - 24 - (showLibrary ? 12 : 0)
                 HStack(alignment: .top, spacing: 12) {
                     if showLibrary {
-                        LibraryView(library: library, player: player, dj: dj, piano: piano, ai: ai, section: $section)
+                        LibraryView(library: section == .dj ? danceLibrary : library, player: player, dj: dj, piano: piano, ai: ai, section: $section)
+                            .id(section == .dj ? "ballabili" : "karaoke")
                             .frame(width: libWidth)
                     }
                     Group {
@@ -153,48 +155,41 @@ struct LibraryView: View {
     @State private var selection: LibraryItem?
     @EnvironmentObject var console: KaraokeConsole
 
+    private var dance: Bool { library.kind == .dance }
+
     var body: some View {
-        Panel(title: "Archivio brani", icon: "books.vertical") {
+        Panel(title: library.title, icon: dance ? "figure.socialdance" : "music.mic") {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundColor(Theme.soft)
-                TextField("Cerca titolo o artista", text: $library.search).textFieldStyle(.plain)
+                TextField(dance ? "Cerca tra i ballabili" : "Cerca titolo o artista", text: $library.search).textFieldStyle(.plain)
             }
             .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(Theme.bg2))
-            HStack(spacing: 4) {
-                Chip(text: "Tutti", selected: library.kindFilter == nil) { library.kindFilter = nil }
-                Chip(text: "MIDI", selected: library.kindFilter == .midi) { library.kindFilter = .midi }
-                Chip(text: "Audio", selected: library.kindFilter == .audio) { library.kindFilter = .audio }
-                Chip(text: "Video", selected: library.kindFilter == .video) { library.kindFilter = .video }
+            if dance {
+                categoryList
+            } else {
+                HStack(spacing: 4) {
+                    Chip(text: "Tutti", selected: library.kindFilter == nil) { library.kindFilter = nil }
+                    Chip(text: "MIDI", selected: library.kindFilter == .midi) { library.kindFilter = .midi }
+                    Chip(text: "Audio", selected: library.kindFilter == .audio) { library.kindFilter = .audio }
+                    Chip(text: "Video", selected: library.kindFilter == .video) { library.kindFilter = .video }
+                }
             }
             List(library.filtered, id: \.self, selection: $selection) { it in
                 HStack(spacing: 8) {
                     Image(systemName: it.kind.icon).foregroundColor(it == player.item ? Theme.magenta : Theme.cyan).frame(width: 16)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(it.title).font(.system(size: 12, weight: it == player.item ? .bold : .regular)).lineLimit(1)
-                        if !it.artist.isEmpty { Text(it.artist).font(.system(size: 10)).foregroundColor(Theme.soft).lineLimit(1) }
+                        let sub = [it.artist, (dance && library.categoryFilter == nil) ? (it.category ?? "") : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                        if !sub.isEmpty { Text(sub).font(.system(size: 10)).foregroundColor(Theme.soft).lineLimit(1) }
                     }
                 }
                 .contentShape(Rectangle())
-                .onTapGesture(count: 2) { console.loadOnFreeDeck(it); section = .karaoke }
-                .onDrag { NSItemProvider(object: it.url as NSURL) }
-                .contextMenu {
-                    Button("Canta ora (consolle libera)") { console.loadOnFreeDeck(it); section = .karaoke }
-                    Button("Carica sulla consolle karaoke A") { console.load(it, into: .a); section = .karaoke }
-                    Button("Carica sulla consolle karaoke B") { console.load(it, into: .b); section = .karaoke }
-                    Button("Aggiungi a \(console.repertoires[0].name)") { console.add([it.url], to: 0) }
-                    Button("Aggiungi a \(console.repertoires[1].name)") { console.add([it.url], to: 1) }
-                    Divider()
-                    Button("Carica nel deck A") { dj.load(it.url, into: dj.deckA); section = .dj }
-                    Button("Carica nel deck B") { dj.load(it.url, into: dj.deckB); section = .dj }
-                    Button("Aggiungi alla playlist automix") { dj.playlist.append(it.url) }
-                    if it.kind != .video {
-                        Divider()
-                        Button("Apri nel Piano Studio") { piano.open(it.url); section = .piano }
-                    }
-                    Button("Usa come traccia in AI Studio") { ai.setReference(it.url); section = .ai }
-                    Divider()
-                    Button("Mostra nel Finder") { NSWorkspace.shared.activateFileViewerSelecting([it.url]) }
+                .onTapGesture(count: 2) {
+                    if dance { dj.load(it.url, into: dj.deckA.isPlaying ? dj.deckB : dj.deckA); section = .dj }
+                    else { console.loadOnFreeDeck(it); section = .karaoke }
                 }
+                .onDrag { NSItemProvider(object: it.url as NSURL) }
+                .contextMenu { menu(it) }
             }
             .frame(minHeight: 200)
             .onDrop(of: [.fileURL], isTargeted: nil) { providers in
@@ -208,10 +203,94 @@ struct LibraryView: View {
             HStack {
                 Text(library.scanning ? "Scansione…" : "\(library.filtered.count) brani").font(.caption).foregroundColor(Theme.soft)
                 Spacer()
-                Button(action: { library.addFolder() }) { Label("Cartella", systemImage: "folder.badge.plus") }.buttonStyle(NeonButtonStyle(prominent: false))
+                Menu {
+                    Button(dance ? "Aggiungi cartella di ballabili…" : "Aggiungi cartella di canzoni…") { library.addFolder() }
+                    if !library.folders.isEmpty {
+                        Divider()
+                        Text("Togli dall'archivio:")
+                        ForEach(library.folders, id: \.self) { f in
+                            Button("✕  " + URL(fileURLWithPath: f).lastPathComponent) { library.removeFolder(f) }
+                        }
+                    }
+                } label: { Label("Cartelle", systemImage: "folder.badge.plus") }
+                .menuStyle(.borderlessButton).frame(width: 96)
+                .help(dance ? "Le cartelle dei ballabili: ognuna (o ogni sua sottocartella) diventa una categoria" : "Le cartelle delle canzoni karaoke")
                 Button(action: { library.rescan() }) { Image(systemName: "arrow.clockwise") }.buttonStyle(NeonButtonStyle(prominent: false))
             }
         }
+    }
+
+    /// Categorie dei ballabili (Liscio, Baciata, Lenti…): si tocca per vedere solo quei brani.
+    private var categoryList: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if library.folders.isEmpty {
+                Text("Aggiungi le cartelle dei ballabili con \"Cartelle\": ogni cartella (o sottocartella: Liscio, Baciata, Lenti, Balli di gruppo…) diventa una categoria.")
+                    .font(.system(size: 11)).foregroundColor(Theme.soft).fixedSize(horizontal: false, vertical: true)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 3) {
+                        categoryRow("Tutte le categorie", count: library.items.count, selected: library.categoryFilter == nil) { library.categoryFilter = nil }
+                        ForEach(library.categories, id: \.name) { c in
+                            categoryRow(c.name, count: c.count, selected: library.categoryFilter == c.name) { library.categoryFilter = c.name }
+                                .contextMenu {
+                                    Button("Metti tutta la categoria nella playlist automix") {
+                                        dj.playlist += library.items(inCategory: c.name).map { $0.url }; section = .dj
+                                    }
+                                    Button("Sostituisci la playlist con questa categoria") {
+                                        dj.playlist = library.items(inCategory: c.name).map { $0.url }; section = .dj
+                                    }
+                                }
+                        }
+                    }
+                }.frame(maxHeight: 170)
+                if let c = library.categoryFilter {
+                    Button(action: { dj.playlist += library.items(inCategory: c).map { $0.url }; section = .dj }) {
+                        Label("Tutta \"\(c)\" nella playlist", systemImage: "text.badge.plus")
+                    }.buttonStyle(NeonButtonStyle(prominent: false)).font(.system(size: 11))
+                }
+            }
+        }
+    }
+
+    private func categoryRow(_ name: String, count: Int, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Image(systemName: selected ? "folder.fill" : "folder").foregroundColor(selected ? Theme.magenta : Theme.cyan)
+                Text(name).font(.system(size: 12, weight: selected ? .bold : .regular)).lineLimit(1)
+                Spacer()
+                Text("\(count)").font(.system(size: 10, weight: .semibold)).foregroundColor(Theme.soft)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Theme.violet.opacity(0.25) : Color.clear))
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func menu(_ it: LibraryItem) -> some View {
+        if dance {
+            Button("Carica nel deck A") { dj.load(it.url, into: dj.deckA); section = .dj }
+            Button("Carica nel deck B") { dj.load(it.url, into: dj.deckB); section = .dj }
+            Button("Aggiungi alla playlist automix") { dj.playlist.append(it.url) }
+            if let c = it.category {
+                Button("Tutta la categoria \"\(c)\" nella playlist") { dj.playlist += library.items(inCategory: c).map { $0.url } }
+            }
+        } else {
+            Button("Canta ora (consolle libera)") { console.loadOnFreeDeck(it); section = .karaoke }
+            Button("Carica sulla consolle karaoke A") { console.load(it, into: .a); section = .karaoke }
+            Button("Carica sulla consolle karaoke B") { console.load(it, into: .b); section = .karaoke }
+            Button("Aggiungi a \(console.repertoires[0].name)") { console.add([it.url], to: 0) }
+            Button("Aggiungi a \(console.repertoires[1].name)") { console.add([it.url], to: 1) }
+            Divider()
+            Button("Carica nel deck A di Atomix") { dj.load(it.url, into: dj.deckA); section = .dj }
+            Button("Carica nel deck B di Atomix") { dj.load(it.url, into: dj.deckB); section = .dj }
+            if it.kind != .video {
+                Divider()
+                Button("Apri nel Piano Studio") { piano.open(it.url); section = .piano }
+            }
+            Button("Usa come traccia in AI Studio") { ai.setReference(it.url); section = .ai }
+        }
+        Divider()
+        Button("Mostra nel Finder") { NSWorkspace.shared.activateFileViewerSelecting([it.url]) }
     }
 }
 

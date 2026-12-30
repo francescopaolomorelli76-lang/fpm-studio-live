@@ -23,6 +23,14 @@ struct Repertoire: Codable, Identifiable, Equatable {
     }
 }
 
+/// Serata salvata: quale repertorio va nel riquadro di sinistra (di solito il tuo) e quale in quello di destra (la vocalist).
+struct Serata: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var left: UUID
+    var right: UUID
+}
+
 /// Doppia consolle karaoke: due lettori completi (A e B), il testo di quello in onda al centro,
 /// i repertori della serata e l'automix con sfumata tra un brano e l'altro.
 final class KaraokeConsole: ObservableObject {
@@ -38,7 +46,23 @@ final class KaraokeConsole: ObservableObject {
     @Published private(set) var live: Side = .a
     /// Consolle a cui si riferiscono i comandi grandi (tono, mixer, testo…): l'ultima toccata.
     @Published var focus: Side = .a
-    @Published var repertoires: [Repertoire] { didSet { save(); prefetchAll() } }
+    /// Tutti i repertori salvati (il tuo, Rossella, Angela…), ognuno con canzoni e tonalità.
+    @Published var allRepertoires: [Repertoire] { didSet { save(); prefetchAll() } }
+    /// Quali repertori sono aperti nei due riquadri (0 = sinistra, 1 = destra).
+    @Published private(set) var slotIDs: [UUID] { didSet { d.set(slotIDs.map { $0.uuidString }, forKey: "kc.posti"); prefetchAll() } }
+    /// Serate salvate: coppie di repertori da aprire con un clic.
+    @Published var serate: [Serata] { didSet { if let data = try? JSONEncoder().encode(serate) { d.set(data, forKey: "kc.serate") } } }
+    @Published private(set) var currentSerata: UUID?
+
+    /// I due repertori aperti (sinistra e destra). Si possono modificare: le modifiche vanno nel repertorio salvato.
+    var repertoires: [Repertoire] {
+        get { slotIDs.map { id in allRepertoires.first { $0.id == id } ?? Repertoire(name: "Repertorio") } }
+        set {
+            var all = allRepertoires
+            for r in newValue { if let i = all.firstIndex(where: { $0.id == r.id }) { all[i] = r } }
+            allRepertoires = all
+        }
+    }
     @Published var automix: Bool { didSet { d.set(automix, forKey: "kc.automix") } }
     @Published var fadeSeconds: Double { didSet { d.set(fadeSeconds, forKey: "kc.fade") } }
     @Published var nextFrom: NextFrom { didSet { d.set(nextFrom.rawValue, forKey: "kc.next") } }
@@ -70,11 +94,18 @@ final class KaraokeConsole: ObservableObject {
     init(deckA: KaraokePlayer) {
         self.deckA = deckA
         self.deckB = KaraokePlayer(channel: AudioHub.shared.karaokeB, deckName: "B")
+        var all: [Repertoire] = []
         if let data = UserDefaults.standard.data(forKey: "kc.repertori"),
-           let r = try? JSONDecoder().decode([Repertoire].self, from: data), r.count >= 2 {
-            repertoires = r
+           let r = try? JSONDecoder().decode([Repertoire].self, from: data) { all = r }
+        if all.isEmpty { all.append(Repertoire(name: "Il mio repertorio")) }
+        if all.count < 2 { all.append(Repertoire(name: "Repertorio vocalist")) }
+        allRepertoires = all
+        let saved = (UserDefaults.standard.stringArray(forKey: "kc.posti") ?? []).compactMap(UUID.init(uuidString:)).filter { id in all.contains { $0.id == id } }
+        slotIDs = saved.count == 2 ? saved : [all[0].id, all[1].id]
+        if let data = UserDefaults.standard.data(forKey: "kc.serate"), let s = try? JSONDecoder().decode([Serata].self, from: data) {
+            serate = s
         } else {
-            repertoires = [Repertoire(name: "Il mio repertorio"), Repertoire(name: "Repertorio vocalist")]
+            serate = []
         }
         automix = d.object(forKey: "kc.automix") as? Bool ?? true
         fadeSeconds = d.object(forKey: "kc.fade") as? Double ?? 6
@@ -95,6 +126,76 @@ final class KaraokeConsole: ObservableObject {
     /// I brani dei repertori che stanno su iCloud vengono scaricati subito, così la sera sono già pronti.
     func prefetchAll() {
         ICloudFiles.prefetch(repertoires.flatMap { $0.paths }.map { URL(fileURLWithPath: $0) })
+    }
+
+    // MARK: Repertori salvati e serate
+
+    /// Apre un repertorio salvato in un riquadro (0 = sinistra, 1 = destra).
+    func open(_ id: UUID, in slot: Int) {
+        guard allRepertoires.contains(where: { $0.id == id }) else { return }
+        var s = slotIDs
+        if s[1 - slot] == id { s[1 - slot] = s[slot] }   // stesso repertorio nei due riquadri: li scambio
+        s[slot] = id
+        slotIDs = s
+        origin = [:]
+        currentSerata = serate.first { $0.left == s[0] && $0.right == s[1] }?.id
+    }
+
+    /// Nuovo repertorio vuoto (per esempio per una nuova vocalist), aperto subito nel riquadro indicato.
+    func newRepertoire(named name: String, in slot: Int) {
+        let r = Repertoire(name: name.isEmpty ? "Nuovo repertorio" : name)
+        allRepertoires.append(r)
+        open(r.id, in: slot)
+    }
+
+    /// Copia del repertorio (canzoni e tonalità), per partire da uno esistente.
+    func duplicateRepertoire(in slot: Int, named name: String) {
+        var r = repertoires[slot]
+        r.id = UUID()
+        r.name = name.isEmpty ? r.name + " (copia)" : name
+        allRepertoires.append(r)
+        open(r.id, in: slot)
+    }
+
+    /// Elimina il repertorio aperto nel riquadro (servono sempre almeno due repertori).
+    func deleteRepertoire(in slot: Int) {
+        let id = slotIDs[slot]
+        guard allRepertoires.count > 2 else { status = "Servono almeno due repertori: creane un altro prima di eliminarlo"; return }
+        allRepertoires.removeAll { $0.id == id }
+        serate.removeAll { $0.left == id || $0.right == id }
+        let other = slotIDs[1 - slot]
+        let replacement = allRepertoires.first { $0.id != other }!.id
+        var s = slotIDs; s[slot] = replacement; slotIDs = s
+        origin = [:]
+        currentSerata = nil
+    }
+
+    /// Salva la coppia di repertori aperti come serata (es. "Serata con Rossella").
+    func saveSerata(named name: String) {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        if let i = serate.firstIndex(where: { $0.name.caseInsensitiveCompare(n) == .orderedSame }) {
+            serate[i].left = slotIDs[0]; serate[i].right = slotIDs[1]; currentSerata = serate[i].id
+        } else {
+            let s = Serata(name: n.isEmpty ? "Serata" : n, left: slotIDs[0], right: slotIDs[1])
+            serate.append(s); currentSerata = s.id
+        }
+        status = "Serata salvata"
+    }
+
+    /// Apre una serata: i suoi due repertori, con tutte le canzoni e le tonalità memorizzate.
+    func loadSerata(_ id: UUID) {
+        guard let s = serate.first(where: { $0.id == id }),
+              allRepertoires.contains(where: { $0.id == s.left }), allRepertoires.contains(where: { $0.id == s.right }) else { return }
+        slotIDs = [s.left, s.right]
+        origin = [:]
+        played = []
+        currentSerata = s.id
+        status = "Aperta la serata \"\(s.name)\""
+    }
+
+    func deleteSerata(_ id: UUID) {
+        serate.removeAll { $0.id == id }
+        if currentSerata == id { currentSerata = nil }
     }
 
     func deck(_ s: Side) -> KaraokePlayer { s == .a ? deckA : deckB }
@@ -415,6 +516,6 @@ final class KaraokeConsole: ObservableObject {
     func clear(_ r: Int) { repertoires[r].paths = []; repertoires[r].transpose = [:]; repertoires[r].tempo = [:] }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(repertoires) { d.set(data, forKey: "kc.repertori") }
+        if let data = try? JSONEncoder().encode(allRepertoires) { d.set(data, forKey: "kc.repertori") }
     }
 }
