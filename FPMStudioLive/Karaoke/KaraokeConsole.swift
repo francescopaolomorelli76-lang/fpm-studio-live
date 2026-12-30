@@ -262,10 +262,12 @@ final class KaraokeConsole: ObservableObject {
     }
 
     /// Doppio clic: il brano va sulla consolle libera (quella non in onda).
-    func loadOnFreeDeck(_ item: LibraryItem, from repertoire: Int? = nil) {
+    @discardableResult
+    func loadOnFreeDeck(_ item: LibraryItem, from repertoire: Int? = nil) -> KaraokePlayer {
         let target: Side = liveDeck.isPlaying ? other(live) : live
         load(item, into: target, from: repertoire)
         if liveDeck.isPlaying { status = "Pronto sulla consolle \(target == .a ? "A" : "B"): premi Sfuma o aspetta la fine del brano" }
+        return deck(target)
     }
 
     func play(_ side: Side) {

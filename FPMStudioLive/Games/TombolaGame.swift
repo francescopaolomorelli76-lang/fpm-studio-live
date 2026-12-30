@@ -462,7 +462,10 @@ final class TombolaVoice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDe
     private let synth = AVSpeechSynthesizer()
     private var player: AVAudioPlayer?
     private var queue: [(String, [String], Double)] = []
-    private var clipQueue: [URL] = []
+    /// Frasi registrate in coda; un elemento con `text` si legge con la voce del Mac (es. titoli delle canzoni).
+    private var clipQueue: [(url: URL?, text: String?)] = []
+    /// true finché c'è qualcosa da dire o in corso.
+    var isBusy: Bool { busy || !queue.isEmpty }
     private var busy = false
     private var generation = 0
 
@@ -517,6 +520,7 @@ final class TombolaVoice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDe
         synth.stopSpeaking(at: .immediate)
         player?.stop()
         clipQueue.removeAll()
+        inlineSpeech = false
         busy = false
         onSpeaking?(false)
     }
@@ -529,11 +533,12 @@ final class TombolaVoice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDe
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self = self, gen == self.generation else { return }
             let key = Keychain.get(MusicProvider.elevenLabs.rawValue)
-            let urls = clips.compactMap { TombolaVoice.clipURL($0) }
+            let recorded = clips.filter { !$0.hasPrefix("say:") }
+            let urls = recorded.compactMap { TombolaVoice.clipURL($0) }
             if self.source == .eleven, !key.isEmpty {
                 self.speakEleven(text, key: key, gen: gen)
-            } else if self.source == .recorded, !clips.isEmpty, urls.count == clips.count {
-                self.clipQueue = urls
+            } else if self.source == .recorded, !recorded.isEmpty, urls.count == recorded.count {
+                self.clipQueue = clips.map { c in c.hasPrefix("say:") ? (nil, String(c.dropFirst(4))) : (TombolaVoice.clipURL(c), nil) }
                 self.playNextClip()
             } else {
                 self.speakSystem(text)
@@ -564,8 +569,11 @@ final class TombolaVoice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDe
     }
 
     func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        DispatchQueue.main.async { self.finished() }
+        DispatchQueue.main.async {
+            if self.inlineSpeech { self.inlineSpeech = false; self.playNextClip() } else { self.finished() }
+        }
     }
+    private var inlineSpeech = false
 
     // MARK: ElevenLabs (voce più naturale, frasi salvate per non ripagarle)
 
@@ -602,7 +610,10 @@ final class TombolaVoice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDe
 
     private func playNextClip() {
         guard !clipQueue.isEmpty else { finished(); return }
-        playFile(clipQueue.removeFirst())
+        let next = clipQueue.removeFirst()
+        if let u = next.url { playFile(u) }
+        else if let t = next.text, !t.isEmpty { inlineSpeech = true; speakSystem(t) }
+        else { playNextClip() }
     }
 
     private func playFile(_ u: URL) {

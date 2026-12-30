@@ -369,6 +369,7 @@ struct ContestView: View {
                     Text(contest.phase == .finished ? "Sfida conclusa" : "Nessuno sul palco").foregroundColor(Theme.soft)
                 }
                 Spacer()
+                if let d = contest.deck { MelodySwitch(player: d) }
                 if meter.running {
                     ProgressView(value: meter.level).frame(width: 160).accentColor(Theme.magenta)
                 }
@@ -445,5 +446,19 @@ struct ContestView: View {
         p.message = "Scegli la canzone di \(name)"
         guard p.runModalRemembering() == .OK, let u = p.url else { return }
         contest.addSinger(name: name, item: LibraryItem(url: u))
+    }
+}
+
+/// Interruttore della melodia guida (solo basi MIDI): la base parte sempre con la melodia spenta.
+struct MelodySwitch: View {
+    @ObservedObject var player: KaraokePlayer
+    var body: some View {
+        if player.kind == .midi && player.melodyChannel != nil {
+            Toggle(isOn: Binding(get: { !player.melodyMuted }, set: { _ in player.toggleMelody() })) {
+                Label("Melodia guida", systemImage: "music.note")
+            }
+            .toggleStyle(.switch)
+            .help("Accende o spegne la traccia della melodia della base MIDI. All'avvio è sempre spenta.")
+        }
     }
 }

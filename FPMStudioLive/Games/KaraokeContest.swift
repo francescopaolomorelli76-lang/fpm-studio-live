@@ -33,6 +33,9 @@ final class KaraokeContest: ObservableObject {
 
     let meter = ApplauseMeter()
     let voice = TombolaVoice()
+    let music = ContestMusic()
+    /// Consolle su cui è caricata la base del concorrente (per accendere/spegnere la melodia guida).
+    @Published private(set) var deck: KaraokePlayer?
     weak var console: KaraokeConsole?
     weak var library: Library?
     var venueName: String { TombolaGame.current?.venueName ?? "" }
@@ -52,6 +55,7 @@ final class KaraokeContest: ObservableObject {
         applauseSeconds = d.object(forKey: "gara.secondi") as? Double ?? 8
         prizes = d.object(forKey: "gara.premi") as? Int ?? 3
         if let data = d.data(forKey: "gara.cantanti"), let s = try? JSONDecoder().decode([Singer].self, from: data) { singers = s }
+        voice.onSpeaking = { [weak music] on in music?.duck(on) }
         KaraokeContest.current = self
     }
 
@@ -98,7 +102,7 @@ final class KaraokeContest: ObservableObject {
     func demoApplause(level: Double) { phase = .applause; meter.demo(level: level, seconds: 4) }
 
     func newContest() {
-        meter.stop(); voice.stopAll()
+        meter.stop(); voice.stopAll(); music.stopAll()
         singers = []; currentID = nil; lastScore = nil; ranking = []; revealed = 0; phase = .signup
     }
 
@@ -119,9 +123,11 @@ final class KaraokeContest: ObservableObject {
         phase = .performing
         syncVoice()
         let nameClip = Self.nameClip(s.name)
-        voice.say("Sul palco, signore e signori, \(s.name)! Con \(s.songTitle). Un grande applauso!",
-                  clips: ["gara_sulpalco", nameClip ?? "gara_prossimo", "gara_applauso"])
-        console?.loadOnFreeDeck(s.item)
+        music.stopAll()
+        // Sara annuncia il nome; il titolo della canzone lo legge la voce del Mac (non si può registrare in anticipo).
+        voice.say("Sul palco, signore e signori, \(s.name)! Che ci canterà: \(s.songTitle). Un grande applauso!",
+                  clips: ["gara_sulpalco", nameClip ?? "gara_prossimo", "gara_checanta", "say:" + s.songTitle, "gara_applauso"])
+        deck = console?.loadOnFreeDeck(s.item)
     }
 
     /// Applausometro per il concorrente sul palco.
@@ -142,7 +148,7 @@ final class KaraokeContest: ObservableObject {
         }
     }
 
-    /// Chiude la gara: classifica e annuncio dei premiati (dal terzo al primo).
+    /// Chiude la gara: classifica e annuncio dei premiati (dal terzo al primo), con musica da gara e ovazione per il primo.
     func finish() {
         meter.stop()
         let done = singers.filter { $0.score != nil }
@@ -153,29 +159,48 @@ final class KaraokeContest: ObservableObject {
         currentID = nil
         phase = .finished
         syncVoice()
-        voice.say("Ed ecco la classifica finale della serata!", clips: ["gara_classifica"])
-        let places = min(prizes, ranking.count)
-        var t = 3.5
-        for place in stride(from: places, through: 1, by: -1) {
-            let s = ranking[place - 1]
-            let intro = place == 1 ? "gara_primo" : (place == 2 ? "gara_secondo" : "gara_terzo")
-            let introText = place == 1 ? "E il vincitore della sfida karaoke è…" : (place == 2 ? "Al secondo posto…" : "Al terzo posto…")
-            DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
-                guard let self = self, self.phase == .finished else { return }
-                self.voice.say("\(introText) \(s.name), con \(s.score ?? 0) punti!",
-                               clips: [intro] + (Self.nameClip(s.name).map { [$0] } ?? []) + ["gara_con", "n_\(s.score ?? 0)", "gara_punti"])
-                // Il nome compare sul maxi schermo mentre la voce lo dice.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-                    guard let self = self, self.phase == .finished else { return }
-                    self.revealed = places - place + 1
-                }
+        // La base del karaoke sfuma, parte la musica della proclamazione.
+        if let c = console { for side in [KaraokeConsole.Side.a, .b] where c.deck(side).isPlaying { c.stop(side) } }
+        music.startBed()
+        voice.say("Ed ecco la classifica finale della serata!", clips: ["gara_classifica"], after: 2)
+        announce(place: min(prizes, ranking.count), places: min(prizes, ranking.count))
+    }
+
+    /// Annuncia un posto e, appena la voce ha finito, il successivo (dal terzo al primo).
+    private func announce(place: Int, places: Int) {
+        guard phase == .finished else { return }
+        guard place >= 1 else {
+            voice.say("Complimenti a tutti i cantanti!", clips: ["gara_complimenti"], after: 3)
+            waitVoice { [weak self] in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { if self?.phase == .finished { self?.music.fadeOut(5) } }
             }
-            t += place == 1 ? 0 : 7
+            return
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + t + 7) { [weak self] in
+        let s = ranking[place - 1]
+        let intro = place == 1 ? "gara_primo" : (place == 2 ? "gara_secondo" : "gara_terzo")
+        let introText = place == 1 ? "E il vincitore della sfida karaoke è…" : (place == 2 ? "Al secondo posto…" : "Al terzo posto…")
+        voice.say(introText, clips: [intro], after: place == places ? 1.5 : 2.5)
+        // Nome sul maxi schermo mentre la voce lo dice; per il primo, ovazione da stadio.
+        waitVoice { [weak self] in
             guard let self = self, self.phase == .finished else { return }
-            self.revealed = places
-            self.voice.say("Complimenti a tutti i cantanti!", clips: ["gara_complimenti"])
+            self.revealed = places - place + 1
+            if place == 1 { self.music.cheerWinner() }
+            let pts = s.score ?? 0
+            self.voice.say("\(s.name), con \(pts) punti, cantando \(s.songTitle)!",
+                           clips: (Self.nameClip(s.name).map { [$0] } ?? []) + ["gara_con", "n_\(pts)", "gara_punti", "gara_cantando", "say:" + s.songTitle],
+                           after: place == 1 ? 1.2 : 0.3)
+            self.waitVoice { [weak self] in self?.announce(place: place - 1, places: places) }
+        }
+    }
+
+    /// Chiama `then` quando la voce ha detto tutto quello che ha in coda.
+    private func waitVoice(_ then: @escaping () -> Void) {
+        let started = Date()
+        Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] t in
+            guard let self = self else { t.invalidate(); return }
+            if Date().timeIntervalSince(started) > 0.6 && !self.voice.isBusy || Date().timeIntervalSince(started) > 25 {
+                t.invalidate(); then()
+            }
         }
     }
 
@@ -293,7 +318,7 @@ final class KaraokeContest: ObservableObject {
             o["me"] = m
         }
         // Leggio: testo del brano in onda.
-        if let p = console?.liveDeck, p.isPlaying || phase == .performing {
+        if let p = deck ?? console?.liveDeck, p.isPlaying || phase == .performing {
             o["lyrics"] = LyricsSnapshot.make(p)
         }
         return o
@@ -302,24 +327,30 @@ final class KaraokeContest: ObservableObject {
 
 /// Riga attuale del testo (per il leggio sul telefono), come nel monitor web del karaoke.
 enum LyricsSnapshot {
-    static func make(_ p: KaraokePlayer) -> [String: Any] {
+    struct Parts { var line = "", next = "", sung = 0, chord = "" }
+
+    static func parts(_ p: KaraokePlayer) -> Parts {
         let t = p.lyricsTime
-        var line = "", next = "", sung = 0
+        var r = Parts()
         if let li = p.lyrics.lineIndex(at: t) {
             let l = p.lyrics.lines[li]
-            line = l.text
+            r.line = l.text
             let pr = p.lyrics.progress(line: li, at: t)
             if pr.syllable >= 0 {
                 let done = l.syllables.prefix(pr.syllable).map { $0.text }.joined()
                 let cur = pr.syllable < l.syllables.count ? l.syllables[pr.syllable].text : ""
-                sung = done.count + Int(Double(cur.count) * pr.fraction)
+                r.sung = min(r.line.count, done.count + Int(Double(cur.count) * pr.fraction))
             }
-            if li + 1 < p.lyrics.lines.count { next = p.lyrics.lines[li + 1].text }
+            if li + 1 < p.lyrics.lines.count { r.next = p.lyrics.lines[li + 1].text }
         } else if let first = p.lyrics.lines.first {
-            next = first.text
+            r.next = first.text
         }
-        var chord = ""
-        if let ci = p.currentChordIndex(at: t), AppSettings.shared.showChords { chord = p.displayChord(p.chords[ci].chord) }
-        return ["title": p.item?.title ?? "", "line": line, "next": next, "sung": sung, "chord": chord]
+        if let ci = p.currentChordIndex(at: t), AppSettings.shared.showChords { r.chord = p.displayChord(p.chords[ci].chord) }
+        return r
+    }
+
+    static func make(_ p: KaraokePlayer) -> [String: Any] {
+        let r = parts(p)
+        return ["title": p.item?.title ?? "", "line": r.line, "next": r.next, "sung": r.sung, "chord": r.chord]
     }
 }

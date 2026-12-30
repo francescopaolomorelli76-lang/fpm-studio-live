@@ -166,9 +166,12 @@ enum AudioDiagnostics {
             c.load(item, into: .a)
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 log("— dopo 2 s di consolle A —")
+                log("melodia spenta all'avvio: \(c.deckA.melodyMuted ? "sì" : "NO")")
+                if c.deckA.melodyMuted { c.deckA.toggleMelody() }
                 state(c)
                 measure("solo A") {
                     c.load(item, into: .b)
+                    if c.deckB.melodyMuted { c.deckB.toggleMelody() }
                     c.play(.b)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                         log("— dopo 2 s con anche la consolle B —")

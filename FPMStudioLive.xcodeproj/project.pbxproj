@@ -54,6 +54,7 @@
 		1EC1CBA1A062BE26D7951B5E /* Deck.swift */ = {isa = PBXBuildFile; fileRef = 592D1037FE8DD7227FD6753F; };
 		2EF0281C68A42BD46BEBA35B /* ApplauseMeter.swift */ = {isa = PBXBuildFile; fileRef = 228DA9F56A6BA24EEEA65C3B; };
 		07E0751D21A62ABAF8DB6A8A /* BluetoothAudio.swift */ = {isa = PBXBuildFile; fileRef = B24DC08BB059C12565E22B0F; };
+		DBA7DF156DD7E74A7FDB2916 /* ContestMusic.swift */ = {isa = PBXBuildFile; fileRef = 7E034CA74298F53F5986AE48; };
 		E3CB618B89FC757C1AEEE718 /* ContestStageView.swift */ = {isa = PBXBuildFile; fileRef = 783FB727577D6EE109542CCB; };
 		33C6A4641923EAD98F23EBF6 /* ContestWeb.swift */ = {isa = PBXBuildFile; fileRef = 58810A2F011CB51DCB32659A; };
 		807B600EFB59C66EEBD55E27 /* GamesView.swift */ = {isa = PBXBuildFile; fileRef = D99A9F9F0CD23833F81D30D2; };
@@ -207,12 +208,15 @@
 		BAC799BDF6E293CFC8144469 /* tmb_gara_applauso.mp3 */ = {isa = PBXBuildFile; fileRef = 36566A14F2CFA6E559BDE022; };
 		8D9DFC35B45600D693A0CBE3 /* tmb_gara_applausometro.mp3 */ = {isa = PBXBuildFile; fileRef = 2F7956554E0A596749A9EF80; };
 		F30682D4246EB521A67C1867 /* tmb_gara_benvenuti.mp3 */ = {isa = PBXBuildFile; fileRef = B678775A3703A644C23B3D62; };
+		04AA34C7489F9F378B1EDAAC /* tmb_gara_cantando.mp3 */ = {isa = PBXBuildFile; fileRef = 2F462ACB73ED0C3414611817; };
+		EF8E3D4E0FDC1058B1506641 /* tmb_gara_checanta.mp3 */ = {isa = PBXBuildFile; fileRef = 0CFE5B9045F15CB9AAABBFCF; };
 		B20BBE3BE4CF2C453D32D046 /* tmb_gara_classifica.mp3 */ = {isa = PBXBuildFile; fileRef = 552A31CC47F62956647DC2B6; };
 		C218F0B211A556CE0A376C98 /* tmb_gara_complimenti.mp3 */ = {isa = PBXBuildFile; fileRef = 0E19B08C35AC7404C7C02B76; };
 		680DCE59B363BB659CF23449 /* tmb_gara_con.mp3 */ = {isa = PBXBuildFile; fileRef = F03130DCCB8F80EC231214DC; };
 		ACEFB003D56D3AE57C63D5AF /* tmb_gara_hapreso.mp3 */ = {isa = PBXBuildFile; fileRef = 113C02F20249C4F482B673CF; };
 		8DFB3AFB3E113F43E5915CA8 /* tmb_gara_primo.mp3 */ = {isa = PBXBuildFile; fileRef = 485DBF36D09AD7E5750BE652; };
 		FF55BD4518AC65C28A913B92 /* tmb_gara_prossimo.mp3 */ = {isa = PBXBuildFile; fileRef = BFAEEF62E589CFF7473C19F0; };
+		10877062F46AC80E96420985 /* tmb_gara_prossimocanzone.mp3 */ = {isa = PBXBuildFile; fileRef = 1C9AF823127198B8D16D4294; };
 		6D8B1F906E31CC17A8294C0A /* tmb_gara_punti.mp3 */ = {isa = PBXBuildFile; fileRef = CEF2C3FB2645BB51B72C95E2; };
 		79831A4187FBDF571E81337C /* tmb_gara_secondo.mp3 */ = {isa = PBXBuildFile; fileRef = 501B998D84ACAEDBB41A4544; };
 		9201D4AF14B23FD1BD06C8F0 /* tmb_gara_stop.mp3 */ = {isa = PBXBuildFile; fileRef = DC219577102E881B3722D793; };
@@ -941,6 +945,7 @@
 		592D1037FE8DD7227FD6753F /* Deck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Deck.swift"; sourceTree = "<group>"; };
 		228DA9F56A6BA24EEEA65C3B /* ApplauseMeter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ApplauseMeter.swift"; sourceTree = "<group>"; };
 		B24DC08BB059C12565E22B0F /* BluetoothAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BluetoothAudio.swift"; sourceTree = "<group>"; };
+		7E034CA74298F53F5986AE48 /* ContestMusic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContestMusic.swift"; sourceTree = "<group>"; };
 		783FB727577D6EE109542CCB /* ContestStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContestStageView.swift"; sourceTree = "<group>"; };
 		58810A2F011CB51DCB32659A /* ContestWeb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContestWeb.swift"; sourceTree = "<group>"; };
 		D99A9F9F0CD23833F81D30D2 /* GamesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GamesView.swift"; sourceTree = "<group>"; };
@@ -1096,12 +1101,15 @@
 		36566A14F2CFA6E559BDE022 /* tmb_gara_applauso.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_applauso.mp3"; sourceTree = "<group>"; };
 		2F7956554E0A596749A9EF80 /* tmb_gara_applausometro.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_applausometro.mp3"; sourceTree = "<group>"; };
 		B678775A3703A644C23B3D62 /* tmb_gara_benvenuti.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_benvenuti.mp3"; sourceTree = "<group>"; };
+		2F462ACB73ED0C3414611817 /* tmb_gara_cantando.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_cantando.mp3"; sourceTree = "<group>"; };
+		0CFE5B9045F15CB9AAABBFCF /* tmb_gara_checanta.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_checanta.mp3"; sourceTree = "<group>"; };
 		552A31CC47F62956647DC2B6 /* tmb_gara_classifica.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_classifica.mp3"; sourceTree = "<group>"; };
 		0E19B08C35AC7404C7C02B76 /* tmb_gara_complimenti.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_complimenti.mp3"; sourceTree = "<group>"; };
 		F03130DCCB8F80EC231214DC /* tmb_gara_con.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_con.mp3"; sourceTree = "<group>"; };
 		113C02F20249C4F482B673CF /* tmb_gara_hapreso.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_hapreso.mp3"; sourceTree = "<group>"; };
 		485DBF36D09AD7E5750BE652 /* tmb_gara_primo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_primo.mp3"; sourceTree = "<group>"; };
 		BFAEEF62E589CFF7473C19F0 /* tmb_gara_prossimo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_prossimo.mp3"; sourceTree = "<group>"; };
+		1C9AF823127198B8D16D4294 /* tmb_gara_prossimocanzone.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_prossimocanzone.mp3"; sourceTree = "<group>"; };
 		CEF2C3FB2645BB51B72C95E2 /* tmb_gara_punti.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_punti.mp3"; sourceTree = "<group>"; };
 		501B998D84ACAEDBB41A4544 /* tmb_gara_secondo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_secondo.mp3"; sourceTree = "<group>"; };
 		DC219577102E881B3722D793 /* tmb_gara_stop.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_gara_stop.mp3"; sourceTree = "<group>"; };
@@ -1871,6 +1879,7 @@
 		51842A1479C719BF07C4D564 /* Games */ = {isa = PBXGroup; children = (
 				228DA9F56A6BA24EEEA65C3B,
 				B24DC08BB059C12565E22B0F,
+				7E034CA74298F53F5986AE48,
 				783FB727577D6EE109542CCB,
 				58810A2F011CB51DCB32659A,
 				D99A9F9F0CD23833F81D30D2,
@@ -2040,12 +2049,15 @@
 				36566A14F2CFA6E559BDE022,
 				2F7956554E0A596749A9EF80,
 				B678775A3703A644C23B3D62,
+				2F462ACB73ED0C3414611817,
+				0CFE5B9045F15CB9AAABBFCF,
 				552A31CC47F62956647DC2B6,
 				0E19B08C35AC7404C7C02B76,
 				F03130DCCB8F80EC231214DC,
 				113C02F20249C4F482B673CF,
 				485DBF36D09AD7E5750BE652,
 				BFAEEF62E589CFF7473C19F0,
+				1C9AF823127198B8D16D4294,
 				CEF2C3FB2645BB51B72C95E2,
 				501B998D84ACAEDBB41A4544,
 				DC219577102E881B3722D793,
@@ -2884,12 +2896,15 @@
 				BAC799BDF6E293CFC8144469,
 				8D9DFC35B45600D693A0CBE3,
 				F30682D4246EB521A67C1867,
+				04AA34C7489F9F378B1EDAAC,
+				EF8E3D4E0FDC1058B1506641,
 				B20BBE3BE4CF2C453D32D046,
 				C218F0B211A556CE0A376C98,
 				680DCE59B363BB659CF23449,
 				ACEFB003D56D3AE57C63D5AF,
 				8DFB3AFB3E113F43E5915CA8,
 				FF55BD4518AC65C28A913B92,
+				10877062F46AC80E96420985,
 				6D8B1F906E31CC17A8294C0A,
 				79831A4187FBDF571E81337C,
 				9201D4AF14B23FD1BD06C8F0,
@@ -3618,6 +3633,7 @@
 				1EC1CBA1A062BE26D7951B5E,
 				2EF0281C68A42BD46BEBA35B,
 				07E0751D21A62ABAF8DB6A8A,
+				DBA7DF156DD7E74A7FDB2916,
 				E3CB618B89FC757C1AEEE718,
 				33C6A4641923EAD98F23EBF6,
 				807B600EFB59C66EEBD55E27,

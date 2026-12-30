@@ -70,6 +70,8 @@ struct ContestStageView: View {
                                   score: contest.phase == .scored ? contest.lastScore : nil,
                                   seconds: contest.phase == .applause ? meter.secondsLeft : nil, scale: s)
                         .frame(height: 380 * s)
+                } else if let d = contest.deck, !d.lyrics.lines.isEmpty {
+                    StageLyrics(deck: d, scale: s).padding(.top, 16 * s)
                 } else {
                     Text("👏").font(.system(size: 150 * s)).padding(.top, 20 * s)
                     Text("Alla fine dell'esibizione parte l'applausometro").font(.system(size: 26 * s)).foregroundColor(Theme.soft)
@@ -154,6 +156,32 @@ struct ContestStageView: View {
             .frame(width: 320 * s, height: height * s)
         }
         .transition(.scale.combined(with: .opacity))
+    }
+}
+
+/// Testo del karaoke sul maxi schermo durante l'esibizione: riga che si colora mentre si canta, poi la successiva.
+struct StageLyrics: View {
+    @ObservedObject var deck: KaraokePlayer
+    var scale: CGFloat
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.08)) { _ in
+            let r = LyricsSnapshot.parts(deck)
+            let sung = String(r.line.prefix(r.sung)), rest = String(r.line.dropFirst(r.sung))
+            VStack(spacing: 18 * scale) {
+                Text(r.chord.isEmpty ? " " : r.chord).font(.system(size: 34 * scale, weight: .heavy)).foregroundColor(Theme.cyan)
+                (Text(sung).foregroundColor(Theme.cyan) + Text(rest).foregroundColor(.white))
+                    .font(.system(size: 66 * scale, weight: .black, design: .rounded))
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.4)
+                    .shadow(color: Theme.violet.opacity(0.8), radius: 14 * scale)
+                    .frame(minHeight: 90 * scale)
+                Text(r.next).font(.system(size: 40 * scale, weight: .semibold, design: .rounded)).foregroundColor(Theme.soft)
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.5)
+            }
+            .padding(.horizontal, 20 * scale).padding(.vertical, 24 * scale)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 24 * scale).fill(Color.black.opacity(0.35)))
+        }
     }
 }
 

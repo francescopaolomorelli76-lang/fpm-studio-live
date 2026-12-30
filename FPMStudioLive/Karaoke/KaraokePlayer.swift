@@ -177,6 +177,11 @@ final class KaraokePlayer: ObservableObject {
                     let name = m.channelDisplayName(ch, extraTitles: [lyrics.title, item.title])
                     return ChannelStrip(channel: ch, name: name, program: prog, isMelody: ch == an.melodyChannel)
                 }
+                // La base parte sempre con la melodia guida spenta: si accende con "Melodia" se serve.
+                if let mc = an.melodyChannel, let i = channels.firstIndex(where: { $0.channel == mc }) {
+                    channels[i].muted = true
+                    applyMixer()
+                }
             case .audio, .video:
                 let media = try (item.kind == .video ? MediaResolver.Media(audio: item.url, cdg: nil) : MediaResolver.resolve(item.url))
                 if let c = media.cdg, let d = try? Data(contentsOf: c) {
