@@ -89,6 +89,9 @@ async function refresh(){try{S=await get('/state?cid='+encodeURIComponent(cid))}
    board.hidden=false;board.innerHTML='<h2>Classifica finale</h2><div class="podio">'+shown+'</div>'}
  else if(S.queue.length||S.done.length){board.hidden=false;board.innerHTML='<h2>Cantanti</h2>'+S.done.concat(S.queue).map(r=>'<div class="row"><span>'+esc(r.name)+' · '+esc(r.song)+'</span><span>'+(r.score>=0?r.score+' pt':'in attesa')+'</span></div>').join('')}
  else board.hidden=true;
+ // Chi canta vede solo "Tocca a te!" e il testo, grande.
+ if(onStage&&S.phase==='performing'){stage.hidden=true;board.hidden=true;document.querySelector('.lyr .l').style.fontSize='clamp(34px,9vw,64px)'}
+ else document.querySelector('.lyr .l').style.fontSize='';
  clearTimeout(tmr);tmr=setTimeout(refresh,onStage||S.phase==='applause'?400:1500)}
 refresh();
 </script></body></html>
