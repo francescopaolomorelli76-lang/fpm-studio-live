@@ -889,6 +889,8 @@
 		734832F26D477C53793A8FC0 /* tmb_rep_9.mp3 */ = {isa = PBXBuildFile; fileRef = 4DC54E9026A9BB8A19BE074D; };
 		B4A5721001008C10048EEEED /* tmb_rep_90.mp3 */ = {isa = PBXBuildFile; fileRef = 583FAE7D131A523E22377185; };
 		ECEEC5D8B10EBFBB94B0E59D /* tmb_ripeto.mp3 */ = {isa = PBXBuildFile; fileRef = 56DBAF024AB61BAADCAF5958; };
+		F1A35A4E06A598BA2B801D2C /* tmb_sfx_proclamazione.mp3 */ = {isa = PBXBuildFile; fileRef = CAE3C3F3E80AB693ED5B5AC1; };
+		BC7D33D5B3041D56CD0B2206 /* tmb_sfx_stadio.mp3 */ = {isa = PBXBuildFile; fileRef = ED3E84D536278412D60C4AA6; };
 		EBE5FC58F976A8ABB54FF768 /* tmb_si_gioca_tombolino.mp3 */ = {isa = PBXBuildFile; fileRef = 448B055C7932A9E23D2C3CBF; };
 		D2CA0846BA9225D2CA73912A /* tmb_terno.mp3 */ = {isa = PBXBuildFile; fileRef = 824FD057BE509A7975119477; };
 		7390C3ED130F83493DE56683 /* tmb_tombola.mp3 */ = {isa = PBXBuildFile; fileRef = 5154DD0CDD345E9F3B93015B; };
@@ -1782,6 +1784,8 @@
 		4DC54E9026A9BB8A19BE074D /* tmb_rep_9.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_rep_9.mp3"; sourceTree = "<group>"; };
 		583FAE7D131A523E22377185 /* tmb_rep_90.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_rep_90.mp3"; sourceTree = "<group>"; };
 		56DBAF024AB61BAADCAF5958 /* tmb_ripeto.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_ripeto.mp3"; sourceTree = "<group>"; };
+		CAE3C3F3E80AB693ED5B5AC1 /* tmb_sfx_proclamazione.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_sfx_proclamazione.mp3"; sourceTree = "<group>"; };
+		ED3E84D536278412D60C4AA6 /* tmb_sfx_stadio.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_sfx_stadio.mp3"; sourceTree = "<group>"; };
 		448B055C7932A9E23D2C3CBF /* tmb_si_gioca_tombolino.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_si_gioca_tombolino.mp3"; sourceTree = "<group>"; };
 		824FD057BE509A7975119477 /* tmb_terno.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_terno.mp3"; sourceTree = "<group>"; };
 		5154DD0CDD345E9F3B93015B /* tmb_tombola.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_tombola.mp3"; sourceTree = "<group>"; };
@@ -2730,6 +2734,8 @@
 				4DC54E9026A9BB8A19BE074D,
 				583FAE7D131A523E22377185,
 				56DBAF024AB61BAADCAF5958,
+				CAE3C3F3E80AB693ED5B5AC1,
+				ED3E84D536278412D60C4AA6,
 				448B055C7932A9E23D2C3CBF,
 				824FD057BE509A7975119477,
 				5154DD0CDD345E9F3B93015B,
@@ -3577,6 +3583,8 @@
 				734832F26D477C53793A8FC0,
 				B4A5721001008C10048EEEED,
 				ECEEC5D8B10EBFBB94B0E59D,
+				F1A35A4E06A598BA2B801D2C,
+				BC7D33D5B3041D56CD0B2206,
 				EBE5FC58F976A8ABB54FF768,
 				D2CA0846BA9225D2CA73912A,
 				7390C3ED130F83493DE56683,
