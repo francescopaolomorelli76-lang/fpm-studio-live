@@ -503,8 +503,21 @@ final class TombolaVoice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDe
 
     /// URL di una frase registrata (tmb_<nome>.mp3 nell'app).
     static func clipURL(_ name: String) -> URL? {
-        Bundle.main.url(forResource: "tmb_" + name, withExtension: "mp3")
+        if name.hasPrefix("titolo_") {
+            let u = titlesFolder.appendingPathComponent("tmb_" + name + ".mp3")
+            return FileManager.default.fileExists(atPath: u.path) ? u : nil
+        }
+        return Bundle.main.url(forResource: "tmb_" + name, withExtension: "mp3")
             ?? Bundle.main.url(forResource: "tmb_" + name, withExtension: "mp3", subdirectory: "VoceTombola")
+    }
+
+    /// Titoli delle canzoni registrati da Sara sul Mac (script titoli_sara.py, incluso nell'app).
+    static var titlesFolder: URL { AppPaths.support.appendingPathComponent("Voce titoli", isDirectory: true) }
+
+    /// Nome della frase registrata con il titolo (stessa regola dello script).
+    static func titleKey(_ title: String) -> String {
+        let t = title.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+        return String(String(t.unicodeScalars.filter { ($0 >= "a" && $0 <= "z") || ($0 >= "0" && $0 <= "9") }.map(Character.init)).prefix(60))
     }
 
     /// `text` è la frase completa (voce del Mac, ElevenLabs); `clips` le stesse parole registrate da Sara.

@@ -124,9 +124,10 @@ final class KaraokeContest: ObservableObject {
         syncVoice()
         let nameClip = Self.nameClip(s.name)
         music.stopAll()
-        // Sara annuncia il nome; il titolo della canzone lo legge la voce del Mac (non si può registrare in anticipo).
+        // Tutto con la voce di Sara: il titolo si dice solo se è stato registrato (titoli_sara.py), altrimenti resta scritto.
+        let title = Self.titleClip(s.songTitle).map { ["gara_checanta", $0] } ?? []
         voice.say("Sul palco, signore e signori, \(s.name)! Che ci canterà: \(s.songTitle). Un grande applauso!",
-                  clips: ["gara_sulpalco", nameClip ?? "gara_prossimo", "gara_checanta", "say:" + s.songTitle, "gara_applauso"])
+                  clips: ["gara_sulpalco", nameClip ?? "gara_prossimo"] + title + ["gara_applauso"])
         deck = console?.loadOnFreeDeck(s.item)
     }
 
@@ -187,7 +188,8 @@ final class KaraokeContest: ObservableObject {
             if place == 1 { self.music.cheerWinner() }
             let pts = s.score ?? 0
             self.voice.say("\(s.name), con \(pts) punti, cantando \(s.songTitle)!",
-                           clips: (Self.nameClip(s.name).map { [$0] } ?? []) + ["gara_con", "n_\(pts)", "gara_punti", "gara_cantando", "say:" + s.songTitle],
+                           clips: (Self.nameClip(s.name).map { [$0] } ?? []) + ["gara_con", "n_\(pts)", "gara_punti"]
+                                + (Self.titleClip(s.songTitle).map { ["gara_cantando", $0] } ?? []),
                            after: place == 1 ? 1.2 : 0.3)
             self.waitVoice { [weak self] in self?.announce(place: place - 1, places: places) }
         }
@@ -202,6 +204,18 @@ final class KaraokeContest: ObservableObject {
                 t.invalidate(); then()
             }
         }
+    }
+
+    /// Frase registrata da Sara con il titolo della canzone, se c'è.
+    static func titleClip(_ title: String) -> String? {
+        let c = "titolo_" + TombolaVoice.titleKey(title)
+        return TombolaVoice.clipURL(c) != nil ? c : nil
+    }
+
+    /// Quanti titoli dell'archivio karaoke Sara sa già dire.
+    var titlesRecorded: (done: Int, total: Int) {
+        let items = library?.items ?? []
+        return (items.filter { Self.titleClip($0.title) != nil }.count, items.count)
     }
 
     /// Frase registrata con il nome (se è tra i nomi italiani registrati), altrimenti nil.

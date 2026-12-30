@@ -79,6 +79,7 @@
 		E0BBFA649AC512052B055E2A /* GeneralUser-GS-LICENZA.txt */ = {isa = PBXBuildFile; fileRef = 01D358C8B4CF744DF48E09C3; };
 		1508E66F24A700F6004B905A /* GeneralUser-GS.sf2 */ = {isa = PBXBuildFile; fileRef = C42A383AAC09FA4D143CCBA5; };
 		9656335813F74537A023D0AC /* VoceTombola-LICENZA.txt */ = {isa = PBXBuildFile; fileRef = BF4DACC9D3F3E1DB218CDAB7; };
+		9255ACDE9101A5D7A6BBE794 /* titoli_sara.py */ = {isa = PBXBuildFile; fileRef = EC5F0891A0379C7D1B7B8C1F; };
 		AACC7104761CBCA29617CA8A /* tmb_ambo.mp3 */ = {isa = PBXBuildFile; fileRef = DF5217C9F9375CD42C01A766; };
 		CA8FAA5835D198C330E8F93F /* tmb_benvenuti.mp3 */ = {isa = PBXBuildFile; fileRef = 7B3E40DBE1C31C7460AA8586; };
 		02D74B39679D18921C62AB20 /* tmb_c_1.mp3 */ = {isa = PBXBuildFile; fileRef = 6CD9C212A82766E127B0521A; };
@@ -974,6 +975,7 @@
 		01D358C8B4CF744DF48E09C3 /* GeneralUser-GS-LICENZA.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GeneralUser-GS-LICENZA.txt"; sourceTree = "<group>"; };
 		C42A383AAC09FA4D143CCBA5 /* GeneralUser-GS.sf2 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GeneralUser-GS.sf2"; sourceTree = "<group>"; };
 		BF4DACC9D3F3E1DB218CDAB7 /* VoceTombola-LICENZA.txt */ = {isa = PBXFileReference; lastKnownFileType = file; path = "VoceTombola-LICENZA.txt"; sourceTree = "<group>"; };
+		EC5F0891A0379C7D1B7B8C1F /* titoli_sara.py */ = {isa = PBXFileReference; lastKnownFileType = file; path = "titoli_sara.py"; sourceTree = "<group>"; };
 		DF5217C9F9375CD42C01A766 /* tmb_ambo.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_ambo.mp3"; sourceTree = "<group>"; };
 		7B3E40DBE1C31C7460AA8586 /* tmb_benvenuti.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_benvenuti.mp3"; sourceTree = "<group>"; };
 		6CD9C212A82766E127B0521A /* tmb_c_1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "tmb_c_1.mp3"; sourceTree = "<group>"; };
@@ -1924,6 +1926,7 @@
 			); path = "SoundFonts"; sourceTree = "<group>"; };
 		113CFAB517BCAEFA3B490B12 /* VoceTombola */ = {isa = PBXGroup; children = (
 				BF4DACC9D3F3E1DB218CDAB7,
+				EC5F0891A0379C7D1B7B8C1F,
 				DF5217C9F9375CD42C01A766,
 				7B3E40DBE1C31C7460AA8586,
 				6CD9C212A82766E127B0521A,
@@ -2773,6 +2776,7 @@
 				E0BBFA649AC512052B055E2A,
 				1508E66F24A700F6004B905A,
 				9656335813F74537A023D0AC,
+				9255ACDE9101A5D7A6BBE794,
 				AACC7104761CBCA29617CA8A,
 				CA8FAA5835D198C330E8F93F,
 				02D74B39679D18921C62AB20,

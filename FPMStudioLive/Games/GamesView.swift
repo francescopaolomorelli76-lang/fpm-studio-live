@@ -434,7 +434,14 @@ struct ContestView: View {
             Text("Durata dell'applausometro: \(Int(contest.applauseSeconds)) secondi").font(.system(size: 12, weight: .semibold))
             Slider(value: $contest.applauseSeconds, in: 4...15, step: 1)
             Stepper("Premi in classifica: \(contest.prizes)", value: $contest.prizes, in: 1...3)
-            Text("Il punteggio conta forza e durata dell'applauso; fischi e urla non valgono. La voce è quella scelta per la tombola (Sara): dice i nomi italiani più comuni, gli altri compaiono sul maxi schermo.")
+            let tr = contest.titlesRecorded
+            Text("Titoli detti da Sara: \(tr.done) su \(tr.total)").font(.system(size: 12, weight: .semibold))
+                .foregroundColor(tr.done < tr.total ? Theme.warn : Theme.soft)
+            if tr.done < tr.total {
+                Text("I titoli non ancora registrati non vengono detti (restano scritti sul maxi schermo). Per registrarli con la voce di Sara lancia sul Mac lo script \"titoli_sara.py\" incluso nell'app; rilancialo quando aggiungi canzoni.")
+                    .font(.system(size: 10)).foregroundColor(Theme.soft)
+            }
+            Text("Il punteggio conta forza e durata dell'applauso; fischi e urla non valgono. La voce è quella scelta per la tombola (Sara): dice i nomi italiani più comuni e i titoli registrati; il resto compare sul maxi schermo.")
                 .font(.system(size: 10)).foregroundColor(Theme.soft)
         }
     }
