@@ -464,7 +464,7 @@ struct ActivationView: View {
                 Button("Attiva") { submit() }.buttonStyle(NeonButtonStyle()).keyboardShortcut(.defaultAction)
                     .disabled(code.count != 6)
                 Text(message).font(.system(size: 12, weight: .semibold)).foregroundColor(Theme.warn).frame(height: 18)
-                Text("© FPM WebDesignTech").font(.system(size: 10)).foregroundColor(Theme.soft)
+                Text("Aggiornamento e integrazione a cura di FPM WebDesignTech © 2027. Tutti i diritti riservati sulle modifiche originali, nei limiti delle licenze dei componenti utilizzati. “FPM Music Live”").font(.system(size: 10)).foregroundColor(Theme.soft).multilineTextAlignment(.center).frame(maxWidth: 420)
             }
             .padding(40)
         }

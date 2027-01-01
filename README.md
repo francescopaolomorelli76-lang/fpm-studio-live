@@ -117,3 +117,6 @@ Non ancora disponibili (dichiarati, senza pulsanti finti): database SQLite con 3
 - Swift 5.7 + SwiftUI, AVAudioEngine, DLSMusicDevice (SoundFont), Accelerate (FFT), JavaScriptCore (encoder MP3 LAME/lamejs, LGPL).
 - `FPMStudioLive/Core` è Swift puro (MIDI, accordi, struttura, piano, generatore) ed è verificato da `Tests/CoreSelfTest.swift`.
 - Il progetto Xcode si rigenera con `python3 tools/gen_xcodeproj.py` dopo aver aggiunto file.
+
+---
+Aggiornamento e integrazione a cura di FPM WebDesignTech © 2027. Tutti i diritti riservati sulle modifiche originali, nei limiti delle licenze dei componenti utilizzati. “FPM Music Live”

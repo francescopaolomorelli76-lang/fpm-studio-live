@@ -54,4 +54,4 @@ FPM Music Live è protetto da un **codice di attivazione dinamico**: a ogni aper
 
 ---
 
-© FPM WebDesignTech — Francesco Paolo Morelli
+Aggiornamento e integrazione a cura di FPM WebDesignTech © 2027. Tutti i diritti riservati sulle modifiche originali, nei limiti delle licenze dei componenti utilizzati. “FPM Music Live”
